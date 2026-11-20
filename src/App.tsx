@@ -60,7 +60,7 @@ const INITIAL_OBSERVATION_STATE: ObservationState = {
   screeningDate: initialDateInfo.screeningDate,
   sessionCreatedAt: initialDateInfo.sessionCreatedAt,
   championDetails: INITIAL_CHAMPION_DETAILS,
-  selectedDomainIds: ['communication', 'social', 'movement'],
+  selectedDomainIds: DOMAINS.map((domain) => domain.id),
   domainAnswers: {},
   conditionalAnswers: {},
   oneImportantQuestion: '',
@@ -120,7 +120,7 @@ export default function App() {
         screeningDate: freshDateInfo.screeningDate,
         screeningTimestamp: freshDateInfo.sessionCreatedAt,
       },
-      selectedDomainIds: ['communication', 'understanding', 'social'],
+      selectedDomainIds: DOMAINS.map((domain) => domain.id),
       domainAnswers: {},
       conditionalAnswers: {},
       oneImportantQuestion: '',
@@ -155,38 +155,28 @@ export default function App() {
     setCurrentScreen('domain_selection');
   };
 
-  const handleToggleDomain = (domainId: DomainId) => {
-    setObservationState((prev) => {
-      const exists = prev.selectedDomainIds.includes(domainId);
-      const updated = exists
-        ? prev.selectedDomainIds.filter((id) => id !== domainId)
-        : [...prev.selectedDomainIds, domainId];
-      return {
-        ...prev,
-        selectedDomainIds: updated,
-      };
-    });
+  // Parent concern selection may prioritize the journey, but all ten domains
+  // remain mandatory in the screening record and cannot be omitted.
+  const handleToggleDomain = (_domainId: DomainId) => {
+    setObservationState((prev) => ({
+      ...prev,
+      selectedDomainIds: DOMAINS.map((domain) => domain.id),
+    }));
   };
 
   const handleToggleSelectAllDomains = () => {
-    setObservationState((prev) => {
-      if (prev.selectedDomainIds.length === DOMAINS.length) {
-        return { ...prev, selectedDomainIds: [] };
-      }
-      return { ...prev, selectedDomainIds: DOMAINS.map((d) => d.id) };
-    });
+    setObservationState((prev) => ({
+      ...prev,
+      selectedDomainIds: DOMAINS.map((domain) => domain.id),
+    }));
   };
 
   const handleSelectIntakeMode = (mode: ScreeningIntakeMode) => {
     setObservationState((prev) => {
-      let updatedDomainIds = prev.selectedDomainIds;
-      if (mode === 'general') {
-        updatedDomainIds = DOMAINS.map((d) => d.id);
-      }
       return {
         ...prev,
         intakeMode: mode,
-        selectedDomainIds: updatedDomainIds,
+        selectedDomainIds: DOMAINS.map((domain) => domain.id),
       };
     });
   };
@@ -210,13 +200,18 @@ export default function App() {
       return {
         ...prev,
         parentSelectedConcerns: nextConcerns,
-        selectedDomainIds: Array.from(autoDomainIds),
+        // Concerns may personalize question order, never remove a domain.
+        selectedDomainIds: DOMAINS.map((domain) => domain.id),
       };
     });
   };
 
   const handleContinueFromDomainSelection = () => {
-    if (observationState.selectedDomainIds.length === 0) return;
+    // Enforce the invariant at the transition boundary as well as in UI state.
+    setObservationState((prev) => ({
+      ...prev,
+      selectedDomainIds: DOMAINS.map((domain) => domain.id),
+    }));
     setActiveDomainIndex(0);
     setIsEditModeFromReview(false);
     setCurrentScreen('safety_gate');
