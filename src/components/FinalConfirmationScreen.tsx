@@ -57,10 +57,10 @@ export const FinalConfirmationScreen: React.FC<FinalConfirmationScreenProps> = (
         {/* Headline & Sub-headline (Strictly Neutral Language) */}
         <div className="space-y-2 px-2">
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[#1b1c1c] tracking-tight">
-            Your observations have been submitted
+            Your observations have been saved
           </h1>
           <p className="font-sans font-normal text-sm sm:text-base text-[#3d494c] leading-relaxed max-w-lg mx-auto">
-            Your Champion's observations have been securely submitted for professional review.
+            Your observations have been saved in this browser prototype for demonstration. They have not been sent to a secure ManoSetu server or clinical review queue.
           </p>
         </div>
 
