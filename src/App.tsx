@@ -419,10 +419,6 @@ export default function App() {
             isPrematurityAdjusted={ageData.isPrematurityAdjusted}
             intakeMode={observationState.intakeMode || 'general'}
             selectedConcerns={observationState.parentSelectedConcerns || []}
-            onSelectIntakeMode={handleSelectIntakeMode}
-            onToggleConcern={handleToggleConcern}
-            onToggleDomain={handleToggleDomain}
-            onSelectAll={handleToggleSelectAllDomains}
             onContinue={handleContinueFromDomainSelection}
             onBack={() => setCurrentScreen('champion_details')}
           />
