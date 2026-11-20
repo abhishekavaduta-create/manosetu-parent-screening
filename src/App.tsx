@@ -189,14 +189,6 @@ export default function App() {
         ? prevConcerns.filter((c) => c !== concernId)
         : [...prevConcerns, concernId];
 
-      const autoDomainIds = new Set<DomainId>(prev.selectedDomainIds);
-      if (!isSelected) {
-        const found = PARENT_CONCERN_AREAS.find((c) => c.id === concernId);
-        if (found) {
-          found.recommendedDomainIds.forEach((d) => autoDomainIds.add(d));
-        }
-      }
-
       return {
         ...prev,
         parentSelectedConcerns: nextConcerns,
