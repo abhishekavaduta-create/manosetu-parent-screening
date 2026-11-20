@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { AppScreen, ChampionDetails, DomainId, ObservationState, ScreeningIntakeMode } from './types';
+import { AppScreen, ChampionDetails, DomainId, ObservationState } from './types';
 import { DEMO_OBSERVATION, DOMAINS } from './data/domains';
-import { PARENT_CONCERN_AREAS } from './config/adaptiveEngine';
 import {
   SCENARIO_1_ALL_EXPECTED,
   SCENARIO_2_SINGLE_DOMAIN_EXPLORATION,
@@ -157,47 +156,6 @@ export default function App() {
 
   // Parent concern selection may prioritize the journey, but all ten domains
   // remain mandatory in the screening record and cannot be omitted.
-  const handleToggleDomain = (_domainId: DomainId) => {
-    setObservationState((prev) => ({
-      ...prev,
-      selectedDomainIds: DOMAINS.map((domain) => domain.id),
-    }));
-  };
-
-  const handleToggleSelectAllDomains = () => {
-    setObservationState((prev) => ({
-      ...prev,
-      selectedDomainIds: DOMAINS.map((domain) => domain.id),
-    }));
-  };
-
-  const handleSelectIntakeMode = (mode: ScreeningIntakeMode) => {
-    setObservationState((prev) => {
-      return {
-        ...prev,
-        intakeMode: mode,
-        selectedDomainIds: DOMAINS.map((domain) => domain.id),
-      };
-    });
-  };
-
-  const handleToggleConcern = (concernId: string) => {
-    setObservationState((prev) => {
-      const prevConcerns = prev.parentSelectedConcerns || [];
-      const isSelected = prevConcerns.includes(concernId);
-      const nextConcerns = isSelected
-        ? prevConcerns.filter((c) => c !== concernId)
-        : [...prevConcerns, concernId];
-
-      return {
-        ...prev,
-        parentSelectedConcerns: nextConcerns,
-        // Concerns may personalize question order, never remove a domain.
-        selectedDomainIds: DOMAINS.map((domain) => domain.id),
-      };
-    });
-  };
-
   const handleContinueFromDomainSelection = () => {
     // Enforce the invariant at the transition boundary as well as in UI state.
     setObservationState((prev) => ({
