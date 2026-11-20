@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { whatsappService } from '../services/whatsappService';
 
 interface WhatsAppDeliveryModalProps {
   isOpen: boolean;
@@ -24,7 +25,7 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handlePhoneSubmit = (e: React.FormEvent) => {
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanNumber = phoneNumber.replace(/\D/g, '');
     if (cleanNumber.length !== 10) {
@@ -33,29 +34,27 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
     }
     setPhoneError('');
     setIsSubmitting(true);
-
-    // Simulate instant sending of OTP
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setStep('otp');
-      setOtp('4829'); // Pre-fill demo OTP for effortless review
-    }, 400);
+    const result = await whatsappService.requestOtp(cleanNumber, anonymousId);
+    setIsSubmitting(false);
+    setPhoneError(result.message);
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp.length < 4) {
+    if (otp.length !== 4) {
       setOtpError('Please enter the 4-digit verification code');
       return;
     }
     setOtpError('');
     setIsSubmitting(true);
-
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setStep('success');
-      onVerified(phoneNumber);
-    }, 400);
+    const result = await whatsappService.verifyOtp(phoneNumber, otp, anonymousId);
+    setIsSubmitting(false);
+    if (!result.verified) {
+      setOtpError(result.message);
+      return;
+    }
+    setStep('success');
+    onVerified(phoneNumber);
   };
 
   const handleClose = () => {
@@ -176,20 +175,12 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
                 Verify Your Number
               </h3>
               <p className="text-xs sm:text-sm text-[#3d494c] mt-1 leading-relaxed">
-                Enter the 4-digit code sent to <strong>+91 {phoneNumber}</strong>
+                Enter a verification code only after a live provider integration is enabled for this number.
               </p>
             </div>
 
-            {/* Prototype helper badge */}
-            <div className="bg-[#b1f0d2]/40 border border-[#69a58a]/40 rounded-xl p-2.5 text-xs text-[#003927] flex items-center justify-between">
-              <span>Demo OTP Code: <strong>4829</strong></span>
-              <button
-                type="button"
-                onClick={() => setOtp('4829')}
-                className="text-[11px] font-bold underline cursor-pointer text-[#004e5c]"
-              >
-                Auto-fill
-              </button>
+            <div className="bg-[#fff1e5] border border-[#ffab69]/60 rounded-xl p-2.5 text-xs text-[#783d01]">
+              Phone verification is unavailable in this prototype. No message will be sent and this number cannot be marked as verified.
             </div>
 
             <form onSubmit={handleOtpSubmit} className="space-y-4 pt-1">
@@ -248,11 +239,10 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
 
             <div>
               <h3 className="font-display font-bold text-xl sm:text-2xl text-[#1b1c1c]">
-                WhatsApp Number Verified!
+                WhatsApp Verification Unavailable
               </h3>
               <p className="text-xs sm:text-sm text-[#3d494c] mt-2 leading-relaxed">
-                Your WhatsApp number has been verified. Your report will be sent to{' '}
-                <strong className="text-[#006879]">+91 {phoneNumber}</strong> after professional review.
+                Your number has not been verified. A live WhatsApp/SMS verification provider is required before report delivery can be scheduled.
               </p>
             </div>
 
@@ -262,8 +252,8 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
                 <span className="font-mono font-bold text-[#006879]">{anonymousId}</span>
               </div>
               <div className="flex justify-between items-center">
-                <span className="text-[#6d797d]">Expected Delivery:</span>
-                <span className="font-bold text-[#2d6952]">Within 24–48 Hours</span>
+                <span className="text-[#6d797d]">Delivery status:</span>
+                <span className="font-bold text-[#783d01]">Not scheduled</span>
               </div>
             </div>
 
