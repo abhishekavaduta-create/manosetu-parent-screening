@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-primary: #006879;
+  --color-primary-container: #20a7c1;
+  --color-on-primary: #ffffff;
+  --color-on-primary-container: #003741;
+  --color-primary-fixed: #abedff;
+  --color-primary-fixed-dim: #61d5f1;
+  --color-on-primary-fixed: #001f26;
+  --color-on-primary-fixed-variant: #004e5c;
+
+  --color-secondary: #8e4e14;
+  --color-secondary-container: #ffab69;
+  --color-on-secondary: #ffffff;
+  --color-on-secondary-container: #783d01;
+  --color-secondary-fixed: #ffdcc4;
+  --color-secondary-fixed-dim: #ffb780;
+
+  --color-tertiary: #2d6952;
+  --color-tertiary-container: #69a58a;
+  --color-on-tertiary: #ffffff;
+  --color-on-tertiary-container: #003927;
+  --color-tertiary-fixed: #b1f0d2;
+  --color-tertiary-fixed-dim: #96d3b7;
+
+  --color-background: #fff8f4;
+  --color-on-background: #261907;
+
+  --color-surface: #fff8f4;
+  --color-surface-dim: #f0d6b8;
+  --color-surface-bright: #fff8f4;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #fff1e5;
+  --color-surface-container: #ffebd5;
+  --color-surface-container-high: #ffe4c6;
+  --color-surface-container-highest: #f9dec0;
+  --color-surface-variant: #f9dec0;
+
+  --color-on-surface: #261907;
+  --color-on-surface-variant: #3d494c;
+
+  --color-outline: #6d797d;
+  --color-outline-variant: #bcc9cc;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+}
+
+h1, h2, h3, h4, h5, h6, .font-display {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+.material-symbols-outlined.fill {
+  font-variation-settings: 'FILL' 1;
+}
+
+/* Custom smooth transitions and animations */
+@keyframes confettiFall {
+  0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+@keyframes puzzleFloatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+}
+
+@keyframes puzzleFloatGentle {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-2.5deg) scale(1.02);
+  }
+}
+
+@keyframes puzzleDrift {
+  0%, 100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(6px, -10px) rotate(2deg);
+  }
+  66% {
+    transform: translate(-6px, -5px) rotate(-1.5deg);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+
+.animate-puzzle-float-1 {
+  animation: puzzleFloatSlow 14s ease-in-out infinite;
+}
+
+.animate-puzzle-float-2 {
+  animation: puzzleFloatGentle 18s ease-in-out infinite 2s;
+}
+
+.animate-puzzle-drift {
+  animation: puzzleDrift 22s ease-in-out infinite 1s;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 4s ease-in-out infinite;
+}
+
+/* Accessible reduced motion override */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-puzzle-float-1,
+  .animate-puzzle-float-2,
+  .animate-puzzle-drift,
+  .animate-pulse-glow,
+  .animate-fadeIn,
+  .confetti-piece {
+    animation: none !important;
+    transform: none !important;
+  }
+}

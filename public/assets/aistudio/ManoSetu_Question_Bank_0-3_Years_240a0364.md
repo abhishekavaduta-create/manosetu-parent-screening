@@ -1,0 +1,952 @@
+# ManoSetu 0–3 Years — Draft for Clinical Review; Not a Validated Screening Tool.
+
+#### Overview & Structural Framework
+
+This single, common developmental observation question bank covers the 0–3 years age group (birth to 35 months). In accordance with ManoSetu’s clinical governance standards (P0-V01-001 / V01-002), this tool is designed for parental developmental observation and professional information-structuring, NOT direct automated diagnosis or clinical scoring.
+
+#### Core Architectural Principles for the 0–3 Years Common Bank:
+
+1. Single Universal Baseline: The same 100 questions apply across 0–35 months.
+1. Age Sensitivity Flags: Items that naturally emerge later in the 0–35 month window include an explicit `[Age Sensitivity Flag]` to guide clinical interpretation so that young infants are not penalized for age-appropriate non-emergence.
+1. Safety Concerns Separated: Urgent physical safety issues (such as choking, aspiration, skill loss/regression, or extreme lethargy) are highlighted via dedicated `[Safety Note]` callouts rather than calculated into a developmental score.
+1. Non-Diagnostic Answer Structure: Answer choices describe observable behavioral variations rather than labelling children.
+#### Domain 1: Sensory Responses (0–3 Years)
+
+- Question ID: INF-SEN-001
+- Domain: Sensory Responses
+- Question: How does your baby or toddler react when there is a sudden, loud sound nearby (such as a door slamming, a pressure cooker whistle, or a dropped utensil)?
+- A: Startles, blinks, stops moving, or turns toward the sound
+- B: Seems bothered or cries briefly, but calms down with comfort
+- C: Shows extreme distress, covers ears, or stays upset for a long time
+- D: Does not seem to notice or react to loud sounds nearby
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE (2022) 2-Month Milestone; SWYC 9-Month Hearing Checklist.
+- Question ID: INF-SEN-002
+- Domain: Sensory Responses
+- Question: How does your child react when their face or hands are wiped with a damp cloth or during routine daily bathing?
+- A: Tolerates wiping and bathing with typical or minimal fussing
+- B: Pulls away or complains briefly, but allows the routine to finish
+- C: Cries intensely, fights, or shows severe distress every time water/cloth touches them
+- D: Appears completely unaware or indifferent to water and temperature changes
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C05 (Occupational Therapy & Sensory Processing).
+- Question ID: INF-SEN-003
+- Domain: Sensory Responses
+- Question: How does your child respond to bright lights or moving from a dim room into direct sunlight?
+- A: Blinks, squints briefly, or turns away to adjust smoothly
+- B: Rubs eyes or complains briefly about the glare before settling
+- C: Shows strong distress, covers eyes, or refuses to open eyes in bright light
+- D: Stares directly into bright light sources without blinking or adjusting
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE Visual Response Benchmarks; C05 OT Sensory Module.
+- Question ID: INF-SEN-004
+- Domain: Sensory Responses
+- Question: How does your child react to being held, cuddled, or picked up by familiar caregivers?
+- A: Relaxes their body, cuddles in, or molds comfortably into your arms
+- B: Accepts being held, but prefers sitting upright or facing outward
+- C: Stiffens body, arches back, or pushes away when being held
+- D: Feels unusually limp ("floppy") or completely passive when picked up
+- E: Not sure / Haven't observed
+- Reference / Source: RBSK 0–6 Red Flags; C01 Child Development Basics.
+- Question ID: INF-SEN-005
+- Domain: Sensory Responses
+- Question: How does your child react to different clothing textures, tight elastic, or tags on their body?
+- A: Wears everyday clothes comfortably without showing discomfort
+- B: Shows mild preference for soft fabrics, but tolerates standard clothes
+- C: Constantly tugs at clothes, cries, or refuses to wear certain fabrics/tags
+- D: Does not notice when clothes are twisted, wet, or uncomfortably tight
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C05 (Occupational Therapy).
+- Question ID: INF-SEN-006
+- Domain: Sensory Responses
+- Question: How does your child react to messy textures on their hands (such as semi-solid food, oil massage/abhyanga, mud, or lotion)?
+- A: Explores or tolerates messy textures on their hands during play or meals
+- B: Hesitates at first, but touches the texture when encouraged
+- C: Strongly refuses to touch messy textures and demands hands be cleaned immediately
+- D: Constantly seeks out messy substances to rub over face, hands, or arms
+- E: Not sure / Haven't observed
+- Reference / Source: C05 Occupational Therapy; C01 Indian Cultural Practices (Abhyanga).
+- Question ID: INF-SEN-007
+- Domain: Sensory Responses
+- Question: How does your child react to rhythmic movement (such as gentle rocking in arms, a cradle/jhula, or bouncing on a lap)?
+- A: Calms down or smiles when gently rocked or swung
+- B: Shows little interest in movement, but stays calm
+- C: Becomes fearful, cries, or shows distress with gentle rocking/swinging
+- D: Seeks intense, fast, or continuous spinning/swinging repeatedly
+- E: Not sure / Haven't observed
+- Reference / Source: C05 Occupational Therapy (Vestibular Processing).
+- Question ID: INF-SEN-008
+- Domain: Sensory Responses
+- Question: `[Age Sensitivity Flag: Observed primarily from 6–35 months]` How does your child explore the physical textures of toys or household objects?
+- A: Touches, turns, looks at, or squeezes objects with curiosity
+- B: Explores items mainly by mouthing them (age-appropriate under 18 months)
+- C: Licks, mouths, or chews non-food items constantly beyond 24 months
+- D: Shows no interest in touching or exploring nearby objects
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE (2022); C05 OT Fine-Motor & Sensory Module.
+- Question ID: INF-SEN-009
+- Domain: Sensory Responses
+- Question: How does your child react when in a busy or moderately noisy home/family environment (such as a family gathering, kitchen preparation, or television playing)?
+- A: Remains relatively calm and continues resting, playing, or observing
+- B: Becomes slightly restless, but settles when held or spoken to
+- C: Becomes overwhelmed, cries inconsolably, or tries to escape the room
+- D: Appears completely detached or ignores all activity and noise around them
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C02 & C05 (Sensory Regulation).
+- Question ID: INF-SEN-010
+- Domain: Sensory Responses
+- Question: How does your child react to everyday temperature changes during bath time or daily care?
+- A: Responds normally to comfortable room-temperature or warm water
+- B: Complains briefly if water temperature shifts slightly
+- C: Extremely sensitive to mild temperature changes (cries with lukewarm water)
+- D: Seems unbothered by unusually cold or hot water/surfaces
+- E: Not sure / Haven't observed
+- Reference / Source: C05 Occupational Therapy & Sensory Development.
+#### Domain 2: Talking & Communication (0–3 Years)
+
+- Question ID: INF-COM-001
+- Domain: Talking & Communication
+- Question: How does your baby or child make sounds to get your attention or express feelings?
+- A: Makes cooing, gurgling, babbling, or spoken word sounds during interaction
+- B: Makes sounds mostly when crying or physically uncomfortable
+- C: Makes repetitive throat sounds or squeaks without looking at caregivers
+- D: Makes very few or no vocal sounds throughout the day
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE (2022) 2 to 6-Month Milestones; LEST 0–3.
+- Question ID: INF-COM-002
+- Domain: Talking & Communication
+- Question: `[Age Sensitivity Flag: Typically emerges between 6–12 months]` Does your child make two-part babbling sounds (such as "baba," "dada," "mama," or "gaga")?
+- A: Regularly uses two-part babbling sounds during play or interaction
+- B: Uses single vowel sounds ("ah," "oh"), but rarely combines consonants and vowels
+- C: Stopped making babbling sounds that they used to make
+- D: Does not babble or make combined sounds
+- E: Not sure / Haven't observed
+- `[Safety Note: Loss of previously acquired vocalizations or speech at any age requires prompt professional review.]`
+- Reference / Source: LEST 0–3; CDC LTSAE 9-Month Milestone; RBSK Red Flags.
+- Question ID: INF-COM-003
+- Domain: Talking & Communication
+- Question: `[Age Sensitivity Flag: Typically emerges between 9–14 months]` How does your child use gestures (such as waving "bye-bye," pointing to an object, or shaking head "no")?
+- A: Uses simple gestures naturally to communicate needs or greetings
+- B: Uses gestures only when prompted or guided by an adult
+- C: Pulls an adult's hand toward an item without making eye contact or gesturing
+- D: Does not use gestures to communicate
+- E: Not sure / Haven't observed
+- Reference / Source: CSBS DP Infant-Toddler Checklist; LEST 0–3; CDC LTSAE 12-Month.
+- Question ID: INF-COM-004
+- Domain: Talking & Communication
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–18 months]` How does your child use single words (such as "paani," "milk," "bye," "ball," or family names) in any language spoken at home?
+- A: Spontaneously uses single words to name items or request things
+- B: Repeats words after an adult says them, but rarely uses them on their own
+- C: Uses 1 or 2 words occasionally, but relies mostly on crying or pointing
+- D: Does not use any clear single words yet
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 0–3; SWYC Milestones; C04 Speech Development.
+- Question ID: INF-COM-005
+- Domain: Talking & Communication
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–24 months]` How does your child combine words together (such as "more milk," "papa go," "give ball")?
+- A: Spontaneously combines 2 or more words to form meaningful phrases
+- B: Uses single words only, without putting two words together
+- C: Repeats full lines from songs, TV, or adult speech without using them to talk to you (scripting/echolalia)
+- D: Does not use words or phrases
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24-Month; LEST 0–3; C04 Speech & Communication.
+- Question ID: INF-COM-006
+- Domain: Talking & Communication
+- Question: `[Age Sensitivity Flag: Typically emerges between 24–35 months]` When your child wants to tell you something that happened or ask for something, how complete are their spoken thoughts?
+- A: Uses short sentences of 3 or more words (e.g., "I want toy")
+- B: Speaks in 1–2 word combinations supplemented by gestures
+- C: Relies entirely on non-verbal signals or hand-pulling
+- D: Does not attempt to communicate past events or requests verbally
+- E: Not sure / Haven't observed
+- Reference / Source: NIMHANS Developmental Checklist (3–4y); LEST 3–6; CDC LTSAE 30-Month.
+- Question ID: INF-COM-007
+- Domain: Talking & Communication
+- Question: In homes where more than one language is spoken (such as Hindi, English, regional languages), how does your child communicate across languages?
+- A: Communicates thoughts comfortably across home languages (mixing words like "paani give" is typical and healthy)
+- B: Communicates primarily in one home language, but understands words in others
+- C: Shows difficulty communicating basic needs in any language spoken at home
+- D: Child is not yet speaking words in any language
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C04 (Module 5: Multilingual Development).
+- Question ID: INF-COM-008
+- Domain: Talking & Communication
+- Question: How clearly do familiar caregivers understand your child's vocal sounds, words, or speech attempts?
+- A: Caregivers understand most of what the child is trying to communicate
+- B: Caregivers understand about half of the child's speech attempts
+- C: Speech attempts are very difficult for even immediate family members to understand
+- D: Child makes no speech or word attempts
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 0–3; Red Flags Early Identification Guide.
+- Question ID: INF-COM-009
+- Domain: Talking & Communication
+- Question: How does your child take turn-taking vocal turns (back-and-forth sounds, babbling, or talking) when you talk to them?
+- A: Responds back with sounds or words when an adult talks, creating a back-and-forth conversation
+- B: Makes sounds, but does not time them to respond to the adult
+- C: Repeats the exact sound/word the adult just said without conversational turn-taking
+- D: Does not respond or vocalize during face-to-face interaction
+- E: Not sure / Haven't observed
+- Reference / Source: CSBS DP Infant-Toddler Checklist; CDC LTSAE 4 to 12-Month.
+- Question ID: INF-COM-010
+- Domain: Talking & Communication
+- Question: How does your child express a choice or preference (such as between two snacks or two toys)?
+- A: Indicates choice by naming, pointing, or reaching specifically toward the desired item
+- B: Reaches generally toward the area without specifying which item
+- C: Whines or gets frustrated without signaling a clear choice
+- D: Shows no preference or choice-making behavior
+- E: Not sure / Haven't observed
+- Reference / Source: C01 Child Development Basics; CDC LTSAE 15 to 24-Month.
+#### Domain 3: Understanding Language (0–3 Years)
+
+- Question ID: INF-UL-001
+- Domain: Understanding Language
+- Question: How does your baby or child respond when their name is called directly in a calm voice?
+- A: Turns head, looks up, or responds with a smile/sound
+- B: Responds only after name is repeated several times or spoken loudly
+- C: Responds only if accompanied by touch or physical gesture
+- D: Does not turn or acknowledge when name is called
+- E: Not sure / Haven't observed
+- `[Safety Note: Persistent lack of response to name by 12 months warrants pediatric hearing and developmental evaluation.]`
+- Reference / Source: CDC LTSAE 6 to 9-Month; LEST 0–3; C02 Autism Red Flags.
+- Question ID: INF-UL-002
+- Domain: Understanding Language
+- Question: How does your child react to everyday spoken words like "No," "Stop," or "Come here"?
+- A: Pauses activity, looks at you, or follows the simple request
+- B: Pauses briefly only when accompanied by a firm gesture or tone
+- C: Continues activity without showing any understanding of the word
+- D: Shows distress or crying without understanding the instruction
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 0–3; CDC LTSAE 12-Month Milestone.
+- Question ID: INF-UL-003
+- Domain: Understanding Language
+- Question: `[Age Sensitivity Flag: Typically emerges between 9–15 months]` When you ask "Where is [familiar item/person]?" (e.g., "Where is bottle?" or "Where is Papa?"), how does your child respond?
+- A: Looks toward or points to the named person or object
+- B: Looks around randomly without locating the correct item
+- C: Does not show understanding of simple "where" questions
+- D: Relies entirely on you pointing to the item first
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 0–3; CDC LTSAE 12 to 15-Month.
+- Question ID: INF-UL-004
+- Domain: Understanding Language
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–18 months]` When you give a simple 1-step instruction without gesturing (such as "Give me the ball" or "Sit down"), how does your child respond?
+- A: Follows the 1-step instruction correctly in a familiar home language
+- B: Follows the instruction only if you point or show them what to do
+- C: Looks at you, but does not carry out the action
+- D: Does not show understanding of simple spoken instructions
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 0–3; SWYC Milestones; CDC LTSAE 18-Month.
+- Question ID: INF-UL-005
+- Domain: Understanding Language
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–24 months]` When you ask your child to point to body parts (such as "Where are your eyes?" or "Show me your hands"), how do they respond?
+- A: Points correctly to 2 or more named body parts
+- B: Points to 1 body part or looks toward it
+- C: Imitates your pointing movement without identifying the correct body part
+- D: Does not point to body parts when named
+- E: Not sure / Haven't observed
+- Reference / Source: NIMHANS Checklist (3–4y); LEST 0–3; CDC LTSAE 24-Month.
+- Question ID: INF-UL-006
+- Domain: Understanding Language
+- Question: `[Age Sensitivity Flag: Typically emerges between 24–35 months]` How does your child carry out a 2-step instruction given in sequence (such as "Pick up the shoe and put it near the door")?
+- A: Follows both steps in order without needing a physical prompt
+- B: Completes the first step, but forgets or misses the second step
+- C: Completes instructions only if told one step at a time
+- D: Does not carry out multi-step spoken instructions
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 3–6; CDC LTSAE 30 to 36-Month; NIMHANS Checklist.
+- Question ID: INF-UL-007
+- Domain: Understanding Language
+- Question: How does your child show understanding of simple action words during daily routines (such as "eat," "sleep," "drink," "run")?
+- A: Performs or points to the correct action when named in conversation
+- B: Understands action words only when holding the related object (e.g., cup for drink)
+- C: Does not show understanding of action words
+- D: Relies entirely on visual cues
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 0–3; SWYC Milestones.
+- Question ID: INF-UL-008
+- Domain: Understanding Language
+- Question: `[Age Sensitivity Flag: Typically emerges between 20–35 months]` How does your child respond to simple location concepts (such as "in," "on," or "under")?
+- A: Places or finds items correctly using basic location words
+- B: Understands "in" and "on," but gets confused by "under" or "behind"
+- C: Places objects randomly without regard to the location word
+- D: Does not show understanding of spatial position words
+- E: Not sure / Haven't observed
+- Reference / Source: LEST 3–6; NIMHANS Checklist; CDC LTSAE 36-Month.
+- Question ID: INF-UL-009
+- Domain: Understanding Language
+- Question: When sharing a book or looking at pictures, how does your child respond when you point and ask "What is this?" or "Find the dog"?
+- A: Points to or looks at the correct picture named
+- B: Turns pages with interest, but does not point to specific named items
+- C: Pushes book away or shows no interest in shared picture looking
+- D: Does not respond to picture-naming questions
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 18 to 24-Month; CSBS DP ITC.
+- Question ID: INF-UL-010
+- Domain: Understanding Language
+- Question: How does background noise (like TV, music, or traffic) affect your child's ability to hear and understand your voice?
+- A: Listens and responds to spoken words even with typical background noise
+- B: Needs you to call their name loudly or move closer when background noise is present
+- C: Seems easily confused or overwhelmed by background sound and misses instructions
+- D: Appears unaware of speech unless spoken to directly face-to-face in a quiet room
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C04 (Module 4: Hearing & Communication).
+#### Domain 4: Social Interaction (0–3 Years)
+
+- Question ID: INF-SOC-001
+- Domain: Social Interaction
+- Question: How does your baby respond when a familiar caregiver smiles, talks, or plays face-to-face with them?
+- A: Returns a warm smile, makes happy sounds, or brightens up (social smile)
+- B: Looks at the caregiver, but rarely smiles back
+- C: Looks away or avoids face-to-face interaction
+- D: Shows no response to smiles or social approaches
+- E: Not sure / Haven't observed
+- `[Safety Note: Lack of social smile or facial responsiveness by 2–3 months is an early red flag.]`
+- Reference / Source: CDC LTSAE 2-Month Milestone; RBSK Red Flags; SWYC.
+- Question ID: INF-SOC-002
+- Domain: Social Interaction
+- Question: How does your child maintain eye contact during daily care routines (such as feeding, dressing, or play)?
+- A: Makes natural, comfortable eye contact with familiar caregivers
+- B: Makes eye contact briefly, but turns away quickly
+- C: Avoids direct eye contact or looks through people
+- D: Makes eye contact only when demanding something physically
+- E: Not sure / Haven't observed
+- Reference / Source: M-CHAT-R/F; C02 Autism Research Summary.
+- Question ID: INF-SOC-003
+- Domain: Social Interaction
+- Question: `[Age Sensitivity Flag: Typically emerges between 6–12 months]` How does your child participate in simple social games (such as peek-a-boo, pat-a-cake, or tickle games)?
+- A: Shows delight, smiles, or tries to keep the game going
+- B: Watches the game quietly without active participation
+- C: Shows indifference or walks/crawls away during social games
+- D: Shows distress or anxiety during face-to-face play
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 9 to 12-Month; SWYC POSI.
+- Question ID: INF-SOC-004
+- Domain: Social Interaction
+- Question: `[Age Sensitivity Flag: Typically emerges between 9–18 months]` When your child sees something exciting or interesting (a bird, toy, or truck), how do they share that interest with you (joint attention)?
+- A: Points to the item and looks back at you to make sure you see it too
+- B: Looks at the item, but does not point or look back at you
+- C: Brings the item to show you, but without making eye contact or gesturing
+- D: Does not share interest or point out items to others
+- E: Not sure / Haven't observed
+- `[Safety Note: Complete absence of pointing or joint attention by 18 months warrants developmental assessment.]`
+- Reference / Source: M-CHAT-R/F; CSBS DP ITC; CDC LTSAE 18-Month.
+- Question ID: INF-SOC-005
+- Domain: Social Interaction
+- Question: How does your child react when around unfamiliar adults or visitors in the home?
+- A: Shows typical mild caution or shyness initially, then warms up near caregivers
+- B: Clings tightly to caregiver and takes a long time to feel comfortable
+- C: Approaches strangers without any natural caution or boundary awareness
+- D: Shows intense, unsoothable panic or completely ignores people
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 12 to 18-Month; SWYC BPSC/PPSC.
+- Question ID: INF-SOC-006
+- Domain: Social Interaction
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–24 months]` How does your child react when they see another child or family member crying or in distress?
+- A: Pauses, looks concerned, or offers a toy/touch to comfort
+- B: Watches attentively, but does not alter their activity
+- C: Seems completely unaware or indifferent to another person's crying
+- D: Becomes extremely distressed or cries uncontrollably themselves
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24-Month; NIMHANS Checklist.
+- Question ID: INF-SOC-007
+- Domain: Social Interaction
+- Question: `[Age Sensitivity Flag: Typically emerges between 15–30 months]` How does your child behave when around other children of similar age (at a park, playgroup, or family function)?
+- A: Plays alongside or near other children with interest (parallel or simple social play)
+- B: Watches other children from a distance, but hesitates to move close
+- C: Prefers to play strictly alone and moves away if another child approaches
+- D: Shows extreme distress or aggression when peers are nearby
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 30-Month; SWYC Milestones.
+- Question ID: INF-SOC-008
+- Domain: Social Interaction
+- Question: How does your child copy or imitate simple facial expressions, actions, or sounds made by caregivers?
+- A: Imitates simple gestures (waving, clapping) or sounds made by adults
+- B: Imitates actions only when guided physically or rewarded
+- C: Rarely or never imitates adult actions, expressions, or sounds
+- D: Shows no awareness of adult actions to copy
+- E: Not sure / Haven't observed
+- Reference / Source: CSBS DP ITC; CDC LTSAE 9 to 18-Month.
+- Question ID: INF-SOC-009
+- Domain: Social Interaction
+- Question: How does your child seek comfort when hurt, tired, or frightened?
+- A: Reaches for, moves toward, or accepts comfort from a familiar caregiver
+- B: Takes time to soothe, but calms down with cuddling
+- C: Rejects physical comfort or pushes caregivers away when upset
+- D: Does not seek help or comfort when injured or distressed
+- E: Not sure / Haven't observed
+- Reference / Source: C01 Child Development Basics; SWYC BPSC.
+- Question ID: INF-SOC-010
+- Domain: Social Interaction
+- Question: How does your child respond to social greetings (such as "namaste," waving "bye," or saying "hello")?
+- A: Waves, gestures, or responds verbally when greeted
+- B: Responds only after a gentle verbal prompt from a caregiver
+- C: Turns away or hides face behind caregiver due to shyness
+- D: Does not acknowledge or respond to greetings
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 12 to 24-Month; LEST 0–3.
+#### Domain 5: Play & Imagination (0–3 Years)
+
+- Question ID: INF-PLY-001
+- Domain: Play & Imagination
+- Question: How does your baby or young child explore new toys or everyday objects placed near them?
+- A: Reaches for, shakes, bangs, drops, or turns objects to explore them
+- B: Explores items exclusively by mouthing them regardless of age
+- C: Stares at objects without reaching out or touching them
+- D: Shows no interest in nearby toys or objects
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 6 to 12-Month Milestones.
+- Question ID: INF-PLY-002
+- Domain: Play & Imagination
+- Question: `[Age Sensitivity Flag: Typically emerges between 8–14 months]` How does your child react during simple cause-and-effect play (such as pushing a button to make a sound, rolling a ball, or dropping a spoon)?
+- A: Enjoys repeating actions to see the result (e.g., dropping block to watch it fall)
+- B: Performs the action once if shown by an adult, but does not repeat it independently
+- C: Bangs objects continuously without watching the effect or result
+- D: Shows no interest in cause-and-effect toys or games
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 9 to 12-Month; SWYC Milestones.
+- Question ID: INF-PLY-003
+- Domain: Play & Imagination
+- Question: `[Age Sensitivity Flag: Typically emerges between 9–15 months]` How does your child play with relational toys (such as putting a block into a cup, nesting bowls, or putting rings on a stack)?
+- A: Combines objects meaningfully (e.g., puts block into container and takes it out)
+- B: Tries to combine objects, but drops them frequently
+- C: Lines up items in rigid rows or spins wheels/parts continuously
+- D: Shows no interest in combining or stacking objects
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 12 to 15-Month; Early Head Start Assessment Guidelines.
+- Question ID: INF-PLY-004
+- Domain: Play & Imagination
+- Question: `[Age Sensitivity Flag: Typically emerges between 14–22 months]` How does your child engage in simple functional pretend play with realistic items (such as pretending to drink from an empty cup, feed a doll, or talk on a phone)?
+- A: Performs simple pretend actions with realistic objects or dolls
+- B: Performs pretend actions only when demonstrated step-by-step by an adult
+- C: Uses toys purely for physical sensations (spinning, tapping, sniffing)
+- D: Shows no pretend play behavior
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 18-Month; M-CHAT-R/F; CSBS DP ITC.
+- Question ID: INF-PLY-005
+- Domain: Play & Imagination
+- Question: `[Age Sensitivity Flag: Typically emerges between 20–30 months]` How does your child act out multi-step pretend storylines (such as cooking food in a toy pot, putting it on a plate, and feeding a toy)?
+- A: Combines 2 or more pretend actions into a logical play sequence
+- B: Performs single, isolated pretend actions repeatedly
+- C: Relies strictly on identical real routines without imaginative variation
+- D: Does not engage in multi-step pretend play
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 30-Month; Parent Training Academy C01.
+- Question ID: INF-PLY-006
+- Domain: Play & Imagination
+- Question: `[Age Sensitivity Flag: Typically emerges between 24–35 months]` How does your child use everyday non-toy items imaginatively (such as using a cardboard box as a house, a stick as a spoon, or a cushion as a car)?
+- A: Uses one item to represent another during imaginative play
+- B: Uses household items only for their exact real-world purpose
+- C: Examines non-toy items physically (opening/closing box flaps) without pretending
+- D: Shows no interest in playing with non-toy objects
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C01 & C05; CDC LTSAE 30 to 36-Month.
+- Question ID: INF-PLY-007
+- Domain: Play & Imagination
+- Question: How does your child behave when a tower of blocks falls over or a toy construction breaks during play?
+- A: Rebuilds, laughs, or tries again with minimal frustration
+- B: Asks an adult for help to rebuild the toy
+- C: Shows intense crying or screaming meltdown when play structures collapse
+- D: Abandons the activity immediately and walks away
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C06 (Behavior & Regulation).
+- Question ID: INF-PLY-008
+- Domain: Play & Imagination
+- Question: How does your child handle play flexibility when an adult or playmate suggests a minor change in the game?
+- A: Accepts or adapts to simple suggestions during shared play
+- B: Prefers their original way of playing, but continues without distress
+- C: Insists rigidly that toys must be arranged in an exact sequence or pattern
+- D: Stops playing completely if play arrangements are altered
+- E: Not sure / Haven't observed
+- Reference / Source: C02 Autism Research Summary; C06 Behavior Support.
+- Question ID: INF-PLY-009
+- Domain: Play & Imagination
+- Question: How does your child play with constructive materials (such as wooden blocks, large interlocking bricks, or dough)?
+- A: Builds simple towers, stacks, or shapes intentionally
+- B: Connects or pulls apart pieces without a planned structure
+- C: Squeezes or feels dough/blocks without attempting to build
+- D: Does not engage with building materials
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 18 to 30-Month.
+- Question ID: INF-PLY-010
+- Domain: Play & Imagination
+- Question: How does your child participate during shared storybook time with a caregiver?
+- A: Looks at pictures, turns pages, or points to items as you talk
+- B: Sits briefly, but wants to flip pages rapidly without listening
+- C: Runs away or resists sitting for storybook reading
+- D: Shows no interest in picture books
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 15 to 24-Month.
+#### Domain 6: Movement & Gross Motor (0–3 Years)
+
+- Question ID: INF-GM-001
+- Domain: Movement & Gross Motor
+- Question: How does your baby hold their head and chest up when lying on their tummy?
+- A: Lifts head and chest up smoothly, supporting weight on forearms or hands
+- B: Lifts head briefly, but tires quickly or rests head on floor
+- C: Struggles to lift head off the surface during tummy time
+- D: Lacks head control; head flops when supported or moved
+- E: Not sure / Haven't observed
+- `[Safety Note: Complete lack of head control by 4–5 months requires pediatric motor evaluation.]`
+- Reference / Source: WHO Motor Milestones; CDC LTSAE 2 to 4-Month; RBSK Red Flags.
+- Question ID: INF-GM-002
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 4–7 months]` How does your baby roll over from tummy-to-back or back-to-tummy?
+- A: Rolls over independently in both directions
+- B: Rolls from tummy to back only, or needs a slight nudge to complete a roll
+- C: Shows no rolling movement in either direction
+- D: Moves only one side of the body while trying to roll (asymmetrical movement)
+- E: Not sure / Haven't observed
+- Reference / Source: WHO Motor Milestones; CDC LTSAE 6-Month; RBSK Red Flags.
+- Question ID: INF-GM-003
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 6–9 months]` How does your baby sit upright?
+- A: Sits independently without hand support (sitting alone)
+- B: Sits steadily only when leaning forward on their hands ("tripod sitting")
+- C: Sits only when supported by pillows or held by an adult
+- D: Cannot sit even when supported; slumps completely
+- E: Not sure / Haven't observed
+- `[Safety Note: Inability to sit without support by 9–10 months is an absolute motor red flag.]`
+- Reference / Source: WHO Motor Standards; CDC LTSAE 9-Month; RBSK Motor Red Flags.
+- Question ID: INF-GM-004
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 7–12 months]` How does your child move around across the floor (crawling, commando crawling, or bottom shuffling)?
+- A: Moves independently across the room using hands-and-knees crawling, commando crawling, or bottom shuffling
+- B: Pivots on tummy or pushes backward, but does not move forward
+- C: Does not attempt independent floor mobility
+- D: Uses only one arm/leg to pull body across the floor (marked asymmetry)
+- E: Not sure / Haven't observed
+- `[Clinical Note: Hands-and-knees crawling is not an obligatory milestone, but symmetrical floor mobility is monitored.]`
+- Reference / Source: WHO Motor Standards; CDC Milestone Revision 2022.
+- Question ID: INF-GM-005
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 9–14 months]` How does your child stand up using support (such as furniture, crib bars, or caregiver hands)?
+- A: Pulls themselves up to a standing position independently holding furniture
+- B: Stands briefly when placed on feet while holding an adult's hands
+- C: Does not bear weight on legs when held upright; legs bend completely
+- D: Stands exclusively on tiptoes with stiff, crossed legs (scissoring)
+- E: Not sure / Haven't observed
+- Reference / Source: WHO Motor Standards; CDC LTSAE 12-Month; RBSK Red Flags.
+- Question ID: INF-GM-006
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 11–18 months]` How does your child walk independently across a room?
+- A: Walks independently across open spaces smoothly without holding on
+- B: Walks along furniture while holding on ("cruising") or holding adult hands
+- C: Takes 2–3 hesitant steps before falling
+- D: Not walking independently yet
+- E: Not sure / Haven't observed
+- `[Safety Note: Inability to walk independently by 18 months warrants pediatric motor evaluation.]`
+- Reference / Source: WHO Motor Standards (Walking window upper limit 17.6m); CDC LTSAE 18-Month.
+- Question ID: INF-GM-007
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–24 months]` How does your child navigate steps or stairs at home?
+- A: Walks up/down steps holding railing or adult hand
+- B: Crawls up steps on hands and knees safely
+- C: Slides down steps on bottom with caregiver supervision
+- D: Unable to navigate steps or shows extreme fear of height differences
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24-Month; NIMHANS Checklist.
+- Question ID: INF-GM-008
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 20–30 months]` How does your child run or change speed during active play?
+- A: Runs smoothly, turns corners, and stops without falling frequently
+- B: Runs with a stiff or wide-based gait and trips often over small obstacles
+- C: Moves at a slow walk only and avoids running
+- D: Unable to run
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 30-Month; TDSC 0–6.
+- Question ID: INF-GM-009
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 22–35 months]` How does your child jump off the ground?
+- A: Jumps forward or down off a small step landing with both feet
+- B: Steps off a low boundary one foot at a time instead of jumping
+- C: Bends knees to jump, but feet do not leave the ground
+- D: Avoids jumping or shows poor physical balance
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 30 to 36-Month; NIMHANS Checklist.
+- Question ID: INF-GM-010
+- Domain: Movement & Gross Motor
+- Question: `[Age Sensitivity Flag: Typically emerges between 24–35 months]` How does your child kick or throw a ball during play?
+- A: Kicks a ball forward or throws a small ball overhand/underhand
+- B: Walks into a ball to move it rather than swinging foot to kick
+- C: Drops ball instead of throwing it forward
+- D: Shows no coordination for kicking or ball play
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 36-Month; Indirapuram Public School Parent Rubric.
+#### Domain 7: Fine Motor & Hand Use (0–3 Years)
+
+- Question ID: INF-FM-001
+- Domain: Fine Motor & Hand Use
+- Question: How does your baby hold their hands when awake and resting?
+- A: Keeps hands relaxed and open mostly
+- B: Keeps hands loosely closed into fists part of the time
+- C: Keeps hands tightly clenched into fists constantly beyond 4 months
+- D: Moves only one hand while the other hand remains still or limp
+- E: Not sure / Haven't observed
+- `[Safety Note: Persistent fisted hands beyond 4 months or strong side-to-side asymmetry (<12m) requires pediatric motor evaluation.]`
+- Reference / Source: CDC LTSAE 2-Month; RBSK Red Flags; Queensland Red Flags Guide.
+- Question ID: INF-FM-002
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 3–6 months]` How does your baby bring their hands together at the center of their body (midline)?
+- A: Brings both hands together at midline or grasps own hands during play
+- B: Brings hands to midline only when an object is placed directly in them
+- C: Moves hands independently without bringing them together at center
+- D: Shows weakness or inability to bring hands to midline
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 4-Month; Queensland Red Flags Guide.
+- Question ID: INF-FM-003
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 4–8 months]` How does your baby grasp a small toy or rattle held out to them?
+- A: Reaches out and holds toy using whole palm and fingers (palmar grasp)
+- B: Touches toy with fingers, but cannot lift or hold it
+- C: Does not reach for or grasp toys placed near them
+- D: Uses only one specific hand to reach every time (handedness established too early)
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 6-Month; RBSK Motor Red Flags.
+- Question ID: INF-FM-004
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 6–10 months]` How does your baby pass an object from one hand to the other?
+- A: Smoothly transfers a toy from left hand to right hand or vice versa
+- B: Drops the toy when trying to switch hands
+- C: Uses mouth to transfer objects between hands
+- D: Does not transfer objects between hands
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 9-Month; Queensland Red Flags Guide.
+- Question ID: INF-FM-005
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 9–14 months]` How does your child pick up very small items (such as a grain of cooked rice, small biscuit crumb, or pea)?
+- A: Picks up small items neatly using tips of thumb and index finger (pincer grasp)
+- B: Rakes at small items using all fingers together against the palm
+- C: Pokes at small items, but cannot pick them up
+- D: Shows no ability to pick up small objects with fingers
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 12-Month; C05 OT Fine Motor Module.
+- Question ID: INF-FM-006
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–18 months]` How does your child scribble on paper using a thick crayon or marker?
+- A: Makes spontaneous marks or scribbles on paper using a crayon
+- B: Bangs crayon on paper making dots, but does not drag it to scribble
+- C: Puts crayon in mouth or drops it without marking paper
+- D: Shows no interest in holding or using crayons
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 18-Month; SWYC Milestones.
+- Question ID: INF-FM-007
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 15–24 months]` How does your child stack small blocks or wooden cubes?
+- A: Stacks 2 or more small blocks on top of each other without them falling
+- B: Places one block on top, but the tower wobbles and breaks immediately
+- C: Pushes or lines up blocks side-by-side, but does not stack vertically
+- D: Does not attempt block stacking
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 18 to 24-Month; TDSC 0–3.
+- Question ID: INF-FM-008
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–30 months]` How does your child turn pages of a paper or board storybook?
+- A: Turns pages one or two at a time using fingers
+- B: Flips large clumps of pages together at once
+- C: Pat-slaps book pages without turning them
+- D: Tears pages instead of turning them
+- E: Not sure / Haven't observed
+- Reference / Source: Indirapuram Reading Progress Rubric; CDC LTSAE 24 to 30-Month.
+- Question ID: INF-FM-009
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 20–35 months]` How does your child manage container lids or screw-top caps (like on a small plastic water bottle)?
+- A: Twists screw-top caps or pulls off container lids independently
+- B: Holds container steady while adult unscrews cap
+- C: Pulls forcefully at screw caps without twisting action
+- D: Does not attempt container opening
+- E: Not sure / Haven't observed
+- Reference / Source: Indirapuram Parent Observation Rubric; C05 OT Module.
+- Question ID: INF-FM-010
+- Domain: Fine Motor & Hand Use
+- Question: `[Age Sensitivity Flag: Typically emerges between 24–35 months]` How does your child hold a spoon during eating or play?
+- A: Holds spoon with fingers/fist and brings food toward mouth with control
+- B: Holds spoon, but spills most food before reaching mouth
+- C: Uses hands/fingers exclusively to eat and rejects spoon
+- D: Unable to hold a spoon
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 36-Month; NIMHANS Checklist.
+#### Domain 8: Feeding & Mealtimes (0–3 Years)
+
+- Question ID: INF-FEED-001
+- Domain: Feeding & Mealtimes
+- Question: How smoothly does your baby suckle and swallow breastmilk or formula milk during routine feedings?
+- A: Sucks and swallows smoothly without frequent coughing, choking, or milk spilling from mouth
+- B: Sucks well, but occasionally gulps or spits up small amounts after feeding
+- C: Frequently coughs, gags, splutters, or struggles to breathe during milk feeds
+- D: Shows weak sucking strength; takes more than 45–60 minutes per feed
+- E: Not sure / Haven't observed
+- `[Safety Note: Frequent choking, coughing, or wet breathing during feeds requires medical evaluation for swallowing safety.]`
+- Reference / Source: Parent Training Academy C08 (Pediatric Feeding & Swallowing).
+- Question ID: INF-FEED-002
+- Domain: Feeding & Mealtimes
+- Question: `[Age Sensitivity Flag: Typically emerges between 6–10 months]` How does your baby transition to semi-solid foods (such as well-mashed khichdi, ragi, dal-rice, or purees)?
+- A: Opens mouth willingly for spoon/fingers and swallows soft semi-solids smoothly
+- B: Hesitates or pushes food out with tongue initially, but swallows after a few tries
+- C: Gags intensely or vomits every time semi-solid texture enters mouth
+- D: Refuses all semi-solid food and accepts liquids only
+- E: Not sure / Haven't observed
+- Reference / Source: C08 Feeding Module; ICFQ Feeding Screener.
+- Question ID: INF-FEED-003
+- Domain: Feeding & Mealtimes
+- Question: `[Age Sensitivity Flag: Typically emerges between 8–14 months]` How does your child handle eating self-fed finger foods (such as soft cooked carrot pieces, small soft roti bites, or banana pieces)?
+- A: Picks up finger foods and feeds self independently
+- B: Picks up finger foods, but misses mouth or drops them
+- C: Allows caregiver to place finger foods in mouth, but does not self-feed
+- D: Refuses all dry or finger-food textures
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 12-Month; Queensland Red Flags Guide.
+- Question ID: INF-FEED-004
+- Domain: Feeding & Mealtimes
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–24 months]` How does your child chew solid family foods (such as soft roti, idli, vegetables, or rice)?
+- A: Chews food using up-and-down or rotary jaw movements before swallowing
+- B: Swallows soft food whole without chewing
+- C: Holds food in cheeks ("pocketing") for long periods without swallowing
+- D: Refuses solid family foods completely
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C08 (Chewing Development).
+- Question ID: INF-FEED-005
+- Domain: Feeding & Mealtimes
+- Question: How dependently does your child rely on smartphones, television screens, or continuous distraction to eat meals?
+- A: Eats meals comfortably without needing a smartphone or screen playing
+- B: Eats better with screens, but accepts meals without screens when prompted gently
+- C: Will not swallow a single bite unless a video/screen is playing continuously
+- D: Refuses meals even with screens playing
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C08 (Module 2: Screen-Dependent Feeding).
+- Question ID: INF-FEED-006
+- Domain: Feeding & Mealtimes
+- Question: How does your child react when offered a new or unfamiliar family food item?
+- A: Touches, smells, or tastes a small portion of new food willingly
+- B: Refuses initially, but accepts after seeing caregivers eat it
+- C: Shows intense distress, pushes plate away, or cries if new food is near
+- D: Accepts only 2–3 specific brand/texture items exclusively
+- E: Not sure / Haven't observed
+- Reference / Source: C08 Pediatric Feeding; Division of Responsibility.
+- Question ID: INF-FEED-007
+- Domain: Feeding & Mealtimes
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–24 months]` How does your child drink water or milk from an open cup or glass (with caregiver help)?
+- A: Drinks from an open cup with caregiver holding or independent control
+- B: Drinks from cup, but spills significantly down chin
+- C: Accepts liquids exclusively from a feeding bottle or sipper cup
+- D: Refuses cup drinking entirely
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 15 to 18-Month.
+- Question ID: INF-FEED-008
+- Domain: Feeding & Mealtimes
+- Question: How does your child indicate that they are full or have finished eating during a meal?
+- A: Pushes plate away, turns head, says "no/full," or uses clear gestures
+- B: Closes mouth or stops chewing without communicating verbally
+- C: Whines or throws food onto floor to signal fullness
+- D: Does not signal fullness; relies entirely on adult to stop feeding
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 9 to 15-Month; C08 Feeding Module.
+- Question ID: INF-FEED-009
+- Domain: Feeding & Mealtimes
+- Question: How does your caregiver team manage mealtime pace and responsibility at home?
+- A: Caregiver decides what/when to offer, and child decides how much to eat (Division of Responsibility)
+- B: Caregiver encourages "one more bite," but respects child's refusal
+- C: Caregiver routinely force-feeds, holds hands, or pinches nose to insert food
+- D: Mealtimes are completely unpredictable with continuous grazing all day
+- E: Not sure / Haven't observed
+- `[Safety Note: Force-feeding or pinching nose to force food insertion is physically unsafe and counter-productive.]`
+- Reference / Source: C08 Division of Responsibility; Safety Guidelines.
+- Question ID: INF-FEED-010
+- Domain: Feeding & Mealtimes
+- Question: How long does a typical mealtime take for your child to complete eating?
+- A: Meal finishes within a reasonable 15–30 minute timeframe
+- B: Meal takes under 5 minutes due to rapid rushed eating
+- C: Meal takes over 45–60 minutes of continuous coaxing
+- D: Mealtime varies wildly with no consistent duration
+- E: Not sure / Haven't observed
+- Reference / Source: Montreal Children's Hospital Feeding Scale (MCHFS); C08.
+#### Domain 9: Behaviour & Emotional Regulation (0–3 Years)
+
+- Question ID: INF-REG-001
+- Domain: Behaviour & Emotional Regulation
+- Question: How easily is your baby or child comforted by a familiar caregiver when upset or crying?
+- A: Calms down within a few minutes when held, rocked, or spoken to gently
+- B: Takes 10–15 minutes of continuous rocking or cuddling to settle
+- C: Cries inconsolably for long periods (>30 minutes) almost every day
+- D: Pushes caregiver away and resists all physical comfort when upset
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 2 to 6-Month; SWYC BPSC.
+- Question ID: INF-REG-002
+- Domain: Behaviour & Emotional Regulation
+- Question: How does your child manage changing from a preferred activity (like playing with a favorite object) to a necessary daily routine (like bath, diaper change, or bedtime)?
+- A: Transitions with minimal fussing or when given a simple warning
+- B: Whines or protests briefly, but complies after a short delay
+- C: Has intense screaming tantrums or meltdowns during almost every transition
+- D: Shows complete distress unless visual/routine cues are provided
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C06 (Behavior & Regulation).
+- Question ID: INF-REG-003
+- Domain: Behaviour & Emotional Regulation
+- Question: When your toddler experiences frustration (such as a toy breaking or being told "no"), what type of emotional reaction do they show?
+- A: Shows goal-directed frustration (crying or stamping) that calms once resolved (tantrum)
+- B: Whines briefly, then moves on to another toy
+- C: Shows complete neurological/emotional collapse (screaming, head-banging, unsoothable meltdown)
+- D: Becomes completely silent and shuts down emotionally
+- E: Not sure / Haven't observed
+- `[Clinical Note: Distinguishing goal-driven tantrums from involuntary neurological meltdowns helps caregivers provide calm co-regulation rather than punishment.]`
+- Reference / Source: Parent Training Academy C06 (Tantrum vs. Meltdown Framework).
+- Question ID: INF-REG-004
+- Domain: Behaviour & Emotional Regulation
+- Question: How does your adult caregiver team respond when your child is severely dysregulated or crying intensely?
+- A: Caregiver stays physically close, calm, and provides quiet co-regulation ("time-in")
+- B: Caregiver talks gently, but sometimes gets frustrated
+- C: Caregiver yells, slaps, pinches, or physically punishes the child
+- D: Caregiver locks child in a room alone (seclusion/isolation)
+- E: Not sure / Haven't observed
+- `[Safety Note: ManoSetu enforces a strict zero-tolerance position against physical punishment, hitting, or mechanical isolation.]`
+- Reference / Source: C06 Positive Discipline & Non-Violent Co-Regulation.
+- Question ID: INF-REG-005
+- Domain: Behaviour & Emotional Regulation
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–35 months]` How does your child handle waiting for a brief moment (1 minute) when a caregiver is busy?
+- A: Waits patiently or occupies themselves briefly when told "wait 1 minute"
+- B: Tugs or whines, but calms when acknowledged
+- C: Cannot tolerate 1 minute of waiting and reacts with immediate screaming
+- D: Shows no awareness of waiting requests
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 30 to 36-Month; PSC-17.
+- Question ID: INF-REG-006
+- Domain: Behaviour & Emotional Regulation
+- Question: How does your child react to unexpected minor changes in their daily environment or schedule?
+- A: Adapts to minor changes easily after brief explanation
+- B: Shows mild hesitation, then accepts the new situation
+- C: Shows severe distress, panic, or aggression whenever routines are changed
+- D: Unaware of routine changes
+- E: Not sure / Haven't observed
+- Reference / Source: C02 Autism Research Summary; C06 Behavior Support.
+- Question ID: INF-REG-007
+- Domain: Behaviour & Emotional Regulation
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–35 months]` How well does your child show awareness of physical hazards in familiar home settings (such as hot stoves, open stairs, or road edges)?
+- A: Shows basic safety caution (pauses or holds caregiver hand when warned)
+- B: Remembers safety rules sometimes, but acts impulsively if excited
+- C: Frequently runs toward hazards without showing any awareness of risk
+- D: Clings to caregiver constantly and avoids moving anywhere independently
+- E: Not sure / Haven't observed
+- Reference / Source: Indirapuram Parent Observation Checklist; C06 Safety Module.
+- Question ID: INF-REG-008
+- Domain: Behaviour & Emotional Regulation
+- Question: How continuously or intensely does your child demonstrate physical hyperactivity or restlessness throughout the day?
+- A: Shows active toddler energy balanced with quiet periods for rest or stories
+- B: Energetic and constantly moving, but settles down for meals and bedtime
+- C: Appears driven by a motor constantly; cannot sit still for even 1–2 minutes of story/play
+- D: Moves very little; unusually lethargic
+- E: Not sure / Haven't observed
+- Reference / Source: C03 ADHD Research Base; PSC-17 Attention Scale.
+- Question ID: INF-REG-009
+- Domain: Behaviour & Emotional Regulation
+- Question: How does your child react when given gentle verbal redirection by a caregiver (e.g., "gentle hands" or "walk inside")?
+- A: Listens and modifies their action calmly
+- B: Pauses briefly, then needs a second reminder
+- C: Ignores redirection completely or responds with immediate defiance/anger
+- D: Seems unaware that redirection was spoken to them
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 36-Month; C06 Positive Discipline.
+- Question ID: INF-REG-0010
+- Domain: Behaviour & Emotional Regulation
+- Question: How does your child show emotional expression during happy, playful moments with family?
+- A: Laughs, squeals, or shows clear joyful facial expressions during play
+- B: Smiles quietly without vocal laughter
+- C: Rarely displays facial expressions of joy or excitement
+- D: Shows flat or unexpressive emotional tone most of the day
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 6 to 18-Month; SWYC BPSC.
+#### Domain 10: Daily Routines, Independence & Sleep (0–3 Years)
+
+- Question ID: INF-DR-001
+- Domain: Daily Routines, Independence & Sleep
+- Question: How does your baby or child settle down to sleep at night?
+- A: Settles to sleep within 15–30 minutes following a predictable bedtime routine
+- B: Requires caregiver patting, rocking, or holding hands until asleep
+- C: Takes over 60 minutes of continuous crying, walking, or struggle to fall asleep
+- D: Falls asleep only while watching smartphone screens or in a moving vehicle
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C08 (Pediatric Sleep Architecture).
+- Question ID: INF-DR-002
+- Domain: Daily Routines, Independence & Sleep
+- Question: How continuously does your child sleep through the night?
+- A: Sleeps continuously for 6–8+ hours or wakes briefly for feeding and resettles easily
+- B: Wakes 1–2 times at night asking for water or comfort, then resettles
+- C: Wakes 4 or more times every night crying inconsolably
+- D: Stays awake for long 2-hour stretches in the middle of the night
+- E: Not sure / Haven't observed
+- Reference / Source: C08 Sleep Module; SWYC BPSC Sleep Items.
+- Question ID: INF-DR-003
+- Domain: Daily Routines, Independence & Sleep
+- Question: Does your child show any snoring, noisy gasping, or mouth-breathing while sleeping at night?
+- A: Breathes quietly through nose during sleep
+- B: Breaths through mouth occasionally when they have a cold
+- C: Snores loudly, gasps for air, or breathes through mouth every night
+- D: Not sure
+- E: Haven’t observed
+- `[Safety Note: Persistent night snoring or gasping may indicate pediatric sleep apnea requiring medical evaluation.]`
+- Reference / Source: C08 Sleep Module (Sleep Apnea Red Flags).
+- Question ID: INF-DR-004
+- Domain: Daily Routines, Independence & Sleep
+- Question: `[Age Sensitivity Flag: Typically emerges between 12–24 months]` How does your child assist during daily dressing routines?
+- A: Helps by pushing arms through sleeves and feet through pants independently
+- B: Holds body still while caregiver dresses them
+- C: Pulls clothes off, but does not assist in putting clothes on
+- D: Resists or fights physically during dressing
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 18 to 24-Month; NIMHANS Checklist.
+- Question ID: INF-DR-005
+- Domain: Daily Routines, Independence & Sleep
+- Question: `[Age Sensitivity Flag: Typically emerges between 20–35 months]` How independently can your child take off loose clothing (such as unbuttoned shirt or elastic pants)?
+- A: Takes off loose clothes or elastic pants independently
+- B: Pulls off socks or hat only
+- C: Requires full adult assistance to remove any clothing
+- D: Shows no participation in undressing
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 36-Month; NIMHANS Checklist.
+- Question ID: INF-DR-006
+- Domain: Daily Routines, Independence & Sleep
+- Question: `[Age Sensitivity Flag: Typically emerges between 15–24 months]` How does your child cooperate during handwashing before meals or after messy play?
+- A: Holds hands under running water and rubs hands together when guided
+- B: Allows caregiver to wash their hands without pulling away
+- C: Splashes water or fights during handwashing routines
+- D: Shows extreme distress when water touches hands
+- E: Not sure / Haven't observed
+- Reference / Source: Indirapuram Parent Rubric; CDC LTSAE 24-Month.
+- Question ID: INF-DR-007
+- Domain: Daily Routines, Independence & Sleep
+- Question: `[Age Sensitivity Flag: Typically emerges between 20–35 months]` How does your child participate during morning or evening toothbrushing?
+- A: Opens mouth willingly and holds toothbrush to imitate brushing
+- B: Cooperates calmly while caregiver brushes their teeth completely
+- C: Fights, bites toothbrush, or cries during toothbrushing
+- D: Refuses toothbrushing completely
+- E: Not sure / Haven't observed
+- Reference / Source: C05 OT Daily Living Skills; NIMHANS Checklist.
+- Question ID: INF-DR-008
+- Domain: Daily Routines, Independence & Sleep
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–35 months]` How does your child signal or manage diaper/toileting needs during the day?
+- A: Signals with words/gestures when wet/soiled or shows interest in sitting on potty/toilet
+- B: Tells caregiver immediately after diaper is wet or soiled
+- C: Shows no awareness of wet or soiled diapers
+- D: Shows extreme panic or refusal regarding potty/toilet sitting
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 36-Month; NIMHANS Checklist.
+- Question ID: INF-DR-009
+- Domain: Daily Routines, Independence & Sleep
+- Question: `[Age Sensitivity Flag: Typically emerges between 18–35 months]` How does your child participate in putting away toys or shoes after an activity when prompted?
+- A: Puts at least 1–2 toys back into a box or bin when shown
+- B: Helps pick up items alongside caregiver, but gets distracted quickly
+- C: Refuses to participate in tidying up play items
+- D: Does not show understanding of packing up toys
+- E: Not sure / Haven't observed
+- Reference / Source: CDC LTSAE 24 to 30-Month; Indirapuram Rubric.
+- Question ID: INF-DR-010
+- Domain: Daily Routines, Independence & Sleep
+- Question: How easily does your child adjust to the family's general daily rhythm (waking, feeding, afternoon rest, bedtime)?
+- A: Follows a relatively predictable daily routine for eating, resting, and sleeping
+- B: Follows routines well on weekdays, but gets dysregulated on weekends or outings
+- C: Shows completely unpredictable daily routines with constant resistance to sleep and eating schedules
+- D: Extremely rigid; dysregulated if schedule shifts by even 5 minutes
+- E: Not sure / Haven't observed
+- Reference / Source: Parent Training Academy C08 (Daily Routine Architecture).
+#### Clinical & Operational Summary
+
+1. Total Questions Produced: Exactly 100 questions (10 domains $\times$ 10 questions each), maintaining universal applicability across birth to 35 months.
+1. Clinical Boundary Compliance: Zero diagnostic scoring algorithms or "normal/abnormal" labels are output by this tool.
+1. Primary Action for Flagged Concerns: When a parent selects options indicating non-emergence (`Option C` or `Option D`) on age-appropriate items or triggers a `[Safety Note]`, the system routes the profile to a qualified clinical specialist (Developmental Pediatrician, SLP, OT, or Clinical Psychologist) for multidisciplinary review and formal evaluation at a Child Development Centre (CDC).
+💡 Would you like me to generate the corresponding Professional Review Summary Template or the Verifiable Parental Consent (VPC) intake form to complete the clinical triage workflow for this 0–3 years baseline?
