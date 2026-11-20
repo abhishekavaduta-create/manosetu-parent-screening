@@ -1,13 +1,11 @@
 /**
  * Screening Service Interface & Placeholder Implementation
  *
- * Backend integration boundary for submitting observations, fetching saved
- * observation sessions, and synchronizing with ManoSetu's backend database.
+ * Browser-local prototype persistence. This is not secure server-side storage
+ * and must not be represented as a clinical record or backend submission.
  */
 
 import { ObservationState, ChampionDetails } from '../types';
-import { API_CONFIG } from '../config/constants';
-import { DEMO_OBSERVATION } from '../data/domains';
 
 const STORAGE_KEY = 'manosetu_screenings_v2';
 
@@ -31,10 +29,7 @@ function getStoredObservations(): ObservationState[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      // Seed with DEMO_OBSERVATION as an initial completed screening
-      const initial = [{ ...DEMO_OBSERVATION, isSubmitted: true, submittedAt: '2026-10-20T10:30:00.000Z' }];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
-      return initial;
+      return [];
     }
     return JSON.parse(raw);
   } catch (e) {
@@ -56,8 +51,8 @@ function saveStoredObservations(items: ObservationState[]): void {
  */
 export const screeningService = {
   /**
-   * Submits a completed parent observation to the ManoSetu backend.
-   * Persists to local storage for instant multi-session and Previous Assessments access.
+   * Saves a prototype observation to this browser's local storage.
+   * This does not submit data to ManoSetu's backend or a clinical review queue.
    */
   async submitObservation(
     state: ObservationState
@@ -93,7 +88,7 @@ export const screeningService = {
           anonymousId: submittedState.championDetails.anonymousId,
           submittedAt: submittedState.submittedAt || new Date().toISOString(),
           status: 'received',
-          message: 'Observations securely received for professional review.',
+          message: 'Prototype observations saved in this browser only. Not submitted to a clinical review queue.',
         });
       }, 400);
     });
