@@ -1,253 +1,159 @@
 import React from 'react';
-import { DomainId, ScreeningIntakeMode } from '../types';
+import { DomainId } from '../types';
 import { DOMAINS, getEligibleQuestionsForDomain } from '../data/domains';
 import { AgeGroupId } from '../config/ageGroups';
+import { formatCompactChildAge } from '../utils/formatters';
 import { useLanguage } from '../i18n/LanguageContext';
-import { PARENT_CONCERN_AREAS } from '../config/adaptiveEngine';
 
 interface DomainSelectionScreenProps {
-  selectedDomainIds: DomainId[];
+  selectedDomainId: DomainId | null;
   childAgeMonths: number;
-  childAgeDisplay?: string;
   ageGroupId?: AgeGroupId;
   isPrematurityAdjusted?: boolean;
-  intakeMode?: ScreeningIntakeMode;
-  selectedConcerns?: string[];
-  onSelectIntakeMode?: (mode: ScreeningIntakeMode) => void;
-  onToggleConcern?: (concernId: string) => void;
-  onToggleDomain: (domainId: DomainId) => void;
-  onSelectAll?: () => void;
+  onSelectDomain: (domainId: DomainId) => void;
   onContinue: () => void;
   onBack: () => void;
 }
 
 export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
-  selectedDomainIds,
+  selectedDomainId,
   childAgeMonths,
-  childAgeDisplay,
   ageGroupId,
   isPrematurityAdjusted,
-  intakeMode = 'general',
-  selectedConcerns = [],
-  onSelectIntakeMode,
-  onToggleConcern,
-  onToggleDomain,
-  onSelectAll,
+  onSelectDomain,
   onContinue,
   onBack,
 }) => {
   const { t, language } = useLanguage();
-  const selectedCount = selectedDomainIds.length;
-  const allSelected = selectedCount === DOMAINS.length;
+
+  const shortAgeGroup = ageGroupId ? t(`age_group_short.${ageGroupId}`) : '';
+  const compactChildAge = formatCompactChildAge(childAgeMonths, language);
 
   return (
-    <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-32 animate-fadeIn">
-      {/* Header Section */}
-      <div className="mb-6 sm:mb-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs uppercase tracking-wider font-bold text-[#006879] bg-[#fff1e5] px-3 py-1 rounded-full border border-[#f9dec0]">
-              {t('step2.badge')}
-            </span>
-            {childAgeDisplay && (
-              <span className="text-xs font-semibold text-[#003741] bg-[#abedff] px-3 py-1 rounded-full border border-[#20a7c1]/30">
-                {t('step2.age_label')}: {childAgeDisplay} {isPrematurityAdjusted ? t('step2.corrected') : ''}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            {onSelectAll && (
-              <button
-                type="button"
-                onClick={onSelectAll}
-                className="text-xs font-bold text-[#006879] hover:underline cursor-pointer"
-              >
-                {allSelected ? t('step2.clear_all') : t('step2.select_all')}
-              </button>
-            )}
-            <span className="text-xs font-semibold text-[#783d01] bg-[#ffe4c6] px-2.5 py-0.5 rounded-full">
-              {selectedCount > 0
-                ? t('step2.selected_count', { count: selectedCount, total: DOMAINS.length })
-                : t('step2.select_min')}
-            </span>
-          </div>
-        </div>
-        <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#1b1c1c] mb-2 tracking-tight">
-          {t('step2.title')}
-        </h1>
-        <p className="text-sm sm:text-base text-[#3d494c] leading-relaxed">
-          {t('step2.subtitle')}
-        </p>
-
-        {/* Adaptive Screening Pathway Selector */}
-        {onSelectIntakeMode && (
-          <div className="mt-5 p-4 rounded-2xl bg-[#fff8f4] border border-[#f9dec0] space-y-3">
-            <span className="text-[11px] uppercase tracking-wider font-bold text-[#006879] block">
-              Choose Screening Pathway
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => onSelectIntakeMode('general')}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  intakeMode === 'general'
-                    ? 'border-[#006879] bg-[#abedff]/20 shadow-sm ring-1 ring-[#006879]'
-                    : 'border-[#bcc9cc]/70 bg-white hover:border-[#20a7c1]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="material-symbols-outlined text-lg text-[#006879]">verified</span>
-                  <span className="font-bold text-sm text-[#006879]">General Developmental Checkup</span>
-                </div>
-                <p className="text-xs text-[#3d494c]">
-                  Comprehensive screening across all functional developmental areas. Starts with 2 core milestones per domain.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onSelectIntakeMode('specific_concerns')}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
-                  intakeMode === 'specific_concerns'
-                    ? 'border-[#006879] bg-[#abedff]/20 shadow-sm ring-1 ring-[#006879]'
-                    : 'border-[#bcc9cc]/70 bg-white hover:border-[#20a7c1]'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="material-symbols-outlined text-lg text-[#006879]">target</span>
-                  <span className="font-bold text-sm text-[#006879]">Focus on Specific Concerns</span>
-                </div>
-                <p className="text-xs text-[#3d494c]">
-                  Select specific areas you have questions about (speech, motor, social, sensory). Tailors relevant domains first.
-                </p>
-              </button>
-            </div>
-
-            {/* If Specific Concerns mode is active, display Concern area badges */}
-            {intakeMode === 'specific_concerns' && onToggleConcern && (
-              <div className="pt-2 border-t border-[#f9dec0]/60 space-y-2 animate-fadeIn">
-                <span className="text-xs font-bold text-[#783d01] block">
-                  Select Areas You'd Like to Focus On:
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {PARENT_CONCERN_AREAS.map((concern) => {
-                    const isSelected = selectedConcerns.includes(concern.id);
-                    return (
-                      <button
-                        key={concern.id}
-                        type="button"
-                        onClick={() => onToggleConcern(concern.id)}
-                        className={`p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-[#20a7c1] bg-[#20a7c1]/10 shadow-xs'
-                            : 'border-gray-200 bg-white hover:border-[#20a7c1]/50'
-                        }`}
-                      >
-                        <span className="material-symbols-outlined text-base text-[#006879] shrink-0 mt-0.5">
-                          {concern.icon}
-                        </span>
-                        <div className="min-w-0">
-                          <span className="text-xs font-bold text-[#1b1c1c] block truncate">
-                            {concern.title}
-                          </span>
-                          <span className="text-[11px] text-gray-500 line-clamp-1">
-                            {concern.description}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Adaptive Engine Explanation Badge */}
-            <div className="pt-2 flex items-center gap-2 text-[11px] text-[#006879] bg-[#abedff]/30 px-3 py-1.5 rounded-lg">
-              <span className="material-symbols-outlined text-sm shrink-0">auto_awesome</span>
+    <main className="w-full max-w-3xl mx-auto px-3.5 sm:px-6 pt-3 sm:pt-5 pb-40 md:pb-24 animate-fadeIn">
+      {/* Compact Screening Header (Single Age Line + Concise Title) */}
+      <div className="mb-3.5 sm:mb-4">
+        {(shortAgeGroup || compactChildAge) && (
+          <div className="mb-2 pb-2 border-b border-[#f2dfd0] flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#3d494c]">
+            {shortAgeGroup && (
               <span>
-                <strong>Adaptive Engine:</strong> Evaluates 2 core anchor questions first. If milestones are well established, the domain completes early. Follow-up probe questions unlock only when a signal is detected.
+                <strong className="font-semibold text-[#006879]">
+                  {t('screening.age_group_prefix')}:
+                </strong>{' '}
+                {shortAgeGroup}
               </span>
-            </div>
+            )}
+            {shortAgeGroup && compactChildAge && (
+              <span className="text-[#bcc9cc]" aria-hidden="true">
+                |
+              </span>
+            )}
+            {compactChildAge && (
+              <span>
+                <strong className="font-semibold text-[#006879]">
+                  {t('screening.child_age_prefix')}:
+                </strong>{' '}
+                {compactChildAge}
+                {isPrematurityAdjusted ? ` ${t('step2.corrected')}` : ''}
+              </span>
+            )}
           </div>
         )}
+
+        <h1 className="font-display font-bold text-lg sm:text-2xl text-[#1b1c1c] tracking-tight leading-snug">
+          {t('step2.single_title')}
+        </h1>
       </div>
 
-      {/* Grid of Domain Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+      {/* Compact Mobile-First 2-Column Radio Grid (All 10 Areas Easy to Scan Without Excessive Scrolling) */}
+      <div
+        role="radiogroup"
+        aria-label={t('step2.single_title')}
+        className="grid grid-cols-2 gap-2.5 sm:gap-3"
+      >
         {DOMAINS.map((domain) => {
-          const isSelected = selectedDomainIds.includes(domain.id);
-          const eligibleQuestions = getEligibleQuestionsForDomain(domain.id, childAgeMonths, ageGroupId);
-          const eligibleCount = eligibleQuestions.length;
-          const localizedTitle = t(`domain.${domain.id}`) !== `domain.${domain.id}` ? t(`domain.${domain.id}`) : domain.title;
+          const isSelected = selectedDomainId === domain.id;
+          const eligibleCount = getEligibleQuestionsForDomain(
+            domain.id,
+            childAgeMonths,
+            ageGroupId
+          ).length;
+
+          const localizedTitle =
+            t(`domain.${domain.id}`) !== `domain.${domain.id}`
+              ? t(`domain.${domain.id}`)
+              : domain.title;
+
+          const localizedDesc =
+            t(`domain_desc.${domain.id}`) !== `domain_desc.${domain.id}`
+              ? t(`domain_desc.${domain.id}`)
+              : domain.description;
 
           return (
             <button
               key={domain.id}
               type="button"
-              onClick={() => onToggleDomain(domain.id)}
-              className={`relative text-left w-full rounded-2xl border p-5 sm:p-6 transition-all duration-200 cursor-pointer focus:outline-none flex flex-col justify-between ${
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => onSelectDomain(domain.id)}
+              className={`relative text-left w-full rounded-2xl border-2 p-3 sm:p-3.5 transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1DB2C7] flex flex-col justify-between min-h-[86px] sm:min-h-[92px] ${
                 isSelected
-                  ? 'border-[#006879] bg-[#abedff]/15 shadow-[0_4px_20px_rgba(0,104,121,0.12)] ring-1 ring-[#006879]'
-                  : 'border-[#bcc9cc]/70 bg-white hover:border-[#20a7c1] hover:bg-[#fff8f4] shadow-sm'
+                  ? 'border-[#1DB2C7] bg-[#1DB2C7]/10 shadow-[0_4px_16px_rgba(29,178,199,0.16)]'
+                  : 'border-[#E6DCD2] bg-white hover:border-[#1DB2C7]/70 hover:bg-[#fffaf5]'
               }`}
             >
-              <div className="flex items-start gap-4">
+              <div className="flex items-start gap-2.5 pr-6">
                 <div
-                  className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                     isSelected
-                      ? 'bg-[#20a7c1] text-white shadow-sm'
+                      ? 'bg-[#006879] text-white'
                       : 'bg-[#fff1e5] text-[#006879]'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[26px]">
+                  <span className="material-symbols-outlined text-[20px]">
                     {domain.icon}
                   </span>
                 </div>
-                <div className="pr-6">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-display font-bold text-base sm:text-lg text-[#1b1c1c]">
-                      {localizedTitle}
-                    </h3>
-                  </div>
-                  <p className="text-xs sm:text-sm text-[#3d494c] line-clamp-2 leading-relaxed mb-2.5">
-                    {domain.description}
+
+                <div className="min-w-0 flex-1">
+                  <h2 className="font-display font-bold text-xs sm:text-sm text-[#1b1c1c] leading-snug">
+                    {localizedTitle}
+                  </h2>
+                  <p className="hidden sm:block text-xs text-[#4e5b5e] leading-snug mt-0.5 line-clamp-2">
+                    {localizedDesc}
                   </p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-bold text-[#006879] bg-[#abedff]/30 px-2 py-0.5 rounded-md">
-                      {eligibleCount > 0
-                        ? language === 'hi'
-                          ? `${eligibleCount} आयु-आधारित अवलोकन`
-                          : `${eligibleCount} age-matched observations`
-                        : language === 'hi'
-                          ? 'भावी मील का पत्थर'
-                          : 'Future milestone area'}
-                    </span>
-                  </div>
                 </div>
               </div>
 
-              {/* Selection Check Indicator in Corner */}
-              <div
-                className={`absolute top-4 right-4 w-6 h-6 rounded-full flex items-center justify-center transition-all ${
+              <div className="mt-2 pt-1.5 border-t border-[#f2dfd0]/70 flex items-center justify-between text-[11px] font-semibold text-[#006879]">
+                <span>{t('step2.compact_count', { count: eligibleCount })}</span>
+                {isSelected && (
+                  <span className="text-[#004e5c] font-bold">{t('step2.selected_tag')}</span>
+                )}
+              </div>
+
+              {/* Radio Indicator */}
+              <span
+                className={`absolute top-3 right-3 w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all ${
                   isSelected
-                    ? 'bg-[#006879] text-white opacity-100 scale-100 shadow-sm'
-                    : 'border border-[#bcc9cc] bg-white opacity-0 scale-50'
+                    ? 'border-[#006879] bg-[#006879]'
+                    : 'border-[#9fb1b5] bg-white'
                 }`}
               >
-                <span className="material-symbols-outlined text-sm font-bold">check</span>
-              </div>
+                {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
+              </span>
             </button>
           );
         })}
       </div>
 
-      {/* Sticky Footer CTA */}
-      <div className="fixed bottom-0 left-0 w-full bg-[#fff8f4]/90 backdrop-blur-md border-t border-[#f9dec0] p-4 sm:p-5 z-50 flex justify-center shadow-lg">
-        <div className="w-full max-w-md flex items-center justify-between gap-3">
+      {/* Compact Sticky Action Bar (Clears Mobile BottomNav + Respects Safe Area) */}
+      <div className="fixed bottom-[60px] md:bottom-0 left-0 w-full bg-[#fff8f4]/95 backdrop-blur-md border-t border-[#f9dec0] px-4 py-2.5 md:py-3.5 md:pb-[max(0.875rem,env(safe-area-inset-bottom))] z-40 flex justify-center shadow-[0_-4px_16px_rgba(38,25,7,0.06)]">
+        <div className="w-full max-w-2xl flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={onBack}
-            className="px-5 py-3.5 rounded-full text-[#006879] font-display font-semibold text-sm hover:bg-[#fff1e5] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer border border-[#bcc9cc]/50"
+            className="min-h-[46px] px-4 py-2.5 rounded-full text-[#006879] bg-white font-display font-semibold text-sm hover:bg-[#fff1e5] active:scale-95 transition-all flex items-center gap-1 cursor-pointer border border-[#bcc9cc] whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
             <span>{t('btn.back')}</span>
@@ -256,19 +162,17 @@ export const DomainSelectionScreen: React.FC<DomainSelectionScreenProps> = ({
           <button
             type="button"
             onClick={onContinue}
-            disabled={selectedCount === 0}
-            className={`flex-1 font-display font-semibold text-base py-3.5 px-6 rounded-full flex items-center justify-center gap-2 transition-all duration-200 shadow-md ${
-              selectedCount > 0
-                ? 'bg-[#006879] text-white hover:bg-[#004e5c] active:scale-[0.98] cursor-pointer shadow-[#006879]/25'
-                : 'bg-[#e4e2e2] text-[#6d797d] cursor-not-allowed opacity-70'
+            disabled={!selectedDomainId}
+            className={`flex-1 min-h-[46px] font-display font-semibold text-sm sm:text-base py-2.5 px-5 rounded-full flex items-center justify-center gap-2 transition-all duration-150 whitespace-nowrap ${
+              selectedDomainId
+                ? 'bg-[#006879] text-white hover:bg-[#004e5c] active:scale-[0.98] cursor-pointer shadow-md shadow-[#006879]/20'
+                : 'bg-[#e4e2e2] text-[#6d797d] cursor-not-allowed'
             }`}
           >
             <span>
-              {selectedCount > 0
-                ? language === 'hi'
-                  ? `${selectedCount} क्षेत्रों के साथ जारी रखें`
-                  : `Continue with ${selectedCount} Area${selectedCount > 1 ? 's' : ''}`
-                : t('step2.select_min')}
+              {selectedDomainId
+                ? t('step2.start_10_questions')
+                : t('step2.select_one_prompt')}
             </span>
             <span className="material-symbols-outlined text-lg">arrow_forward</span>
           </button>

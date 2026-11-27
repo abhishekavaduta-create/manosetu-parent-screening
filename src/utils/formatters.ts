@@ -203,6 +203,45 @@ export function formatAgeDisplay(months: number): string {
 }
 
 /**
+ * Clean, concise parent-facing child age display without redundant parenthetical month totals.
+ * Examples (en): "8 months", "3 years", "3 years 4 months"
+ * Examples (te): "8 నెలలు", "3 సంవత్సరాలు", "3 సంవత్సరాలు 4 నెలలు"
+ */
+export function formatCompactChildAge(months: number, language: string = 'en'): string {
+  const safeMonths = Math.max(0, Math.floor(months));
+  const years = Math.floor(safeMonths / 12);
+  const rem = safeMonths % 12;
+
+  if (language === 'te') {
+    if (safeMonths === 0) return '1 నెల లోపు';
+    if (years === 0) return `${safeMonths} ${safeMonths === 1 ? 'నెల' : 'నెలలు'}`;
+    const yStr = `${years} ${years === 1 ? 'సంవత్సరం' : 'సంవత్సరాలు'}`;
+    if (rem === 0) return yStr;
+    return `${yStr} ${rem} ${rem === 1 ? 'నెల' : 'నెలలు'}`;
+  }
+
+  if (language === 'hi') {
+    if (safeMonths === 0) return '1 माह से कम';
+    if (years === 0) return `${safeMonths} माह`;
+    if (rem === 0) return `${years} वर्ष`;
+    return `${years} वर्ष ${rem} माह`;
+  }
+
+  if (language === 'ur') {
+    if (safeMonths === 0) return '1 ماہ سے کم';
+    if (years === 0) return `${safeMonths} ماہ`;
+    if (rem === 0) return `${years} سال`;
+    return `${years} سال ${rem} ماہ`;
+  }
+
+  if (safeMonths === 0) return 'Under 1 month';
+  if (years === 0) return `${safeMonths} ${safeMonths === 1 ? 'month' : 'months'}`;
+  const yStr = `${years} ${years === 1 ? 'year' : 'years'}`;
+  if (rem === 0) return yStr;
+  return `${yStr} ${rem} ${rem === 1 ? 'month' : 'months'}`;
+}
+
+/**
  * Checks if a question is eligible for a child of a given developmental age (in months).
  */
 export function isQuestionEligibleForAge(

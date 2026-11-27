@@ -1,13 +1,20 @@
 /**
  * ManoSetu AI Parent Report Explanation Service
  *
- * Provides supportive, non-diagnostic parent explanations of structured screening outcomes.
+ * Provides supportive, non-diagnostic parent explanations of structured screening outcomes
+ * in both English and Telugu (with safe fallback for other languages).
  * Features a seamless, guaranteed deterministic healthcare template fallback.
  *
  * NOTE: The AI layer never calculates scores, modifies screening rules, or invents clinical diagnoses.
  */
 
-import { ParentOutcomeReport, ParentOutcomeInsight } from '../utils/observationInterpreter';
+import { ParentOutcomeReport } from '../utils/observationInterpreter';
+import { LanguageCode } from '../i18n/translations';
+import {
+  getLearningRecommendationsForDomain,
+  pickLocalized,
+} from '../data/learningRecommendations';
+import { isStandaloneHtmlMode } from '../utils/runtimeEnv';
 
 export interface AiCelebratedStrength {
   domainTitle: string;
@@ -41,116 +48,113 @@ export interface AiParentReport {
   screeningDisclaimer: string;
   isAiGenerated: boolean;
   generatedAt: string;
+  language?: LanguageCode;
 }
 
+const DISCLAIMER_EN =
+  'ManoSetu Developmental Screening is an observational parent guidance tool and NOT a medical or clinical diagnosis. Results reflect everyday observations shared by the parent. Only a qualified developmental pediatrician or licensed clinical specialist can provide a formal evaluation or diagnosis.';
+
+const DISCLAIMER_TE =
+  'మనోసేతు అభివృద్ధి స్క్రీనింగ్ అనేది తల్లిదండ్రుల రోజువారీ పరిశీలనలపై ఆధారపడిన మార్గదర్శక సాధనం మాత్రమే, ఇది వైద్య నిర్ధారణ కాదు. అధికారిక వైద్య పరీక్ష లేదా నిర్ధారణ కోసం అర్హత కలిగిన పిల్లల అభివృద్ధి నిపుణులు లేదా చైల్డ్ డెవలప్‌మెంట్ సెంటర్ (CDC) నిపుణులను సంప్రదించండి.';
+
 /**
- * Safe deterministic parent-report fallback generator.
- * Converts structured ParentOutcomeReport into warm, parent-friendly guidance.
+ * Safe deterministic parent-report fallback generator (supports English & Telugu).
  */
-export function generateSafeDeterministicReport(report: ParentOutcomeReport): AiParentReport {
+export function generateSafeDeterministicReport(
+  report: ParentOutcomeReport,
+  language: LanguageCode = 'en',
+  localizedDomainName?: string
+): AiParentReport {
   const childAge = report.childAgeDisplay || `${report.effectiveAgeMonths} months`;
+  const primaryDomain =
+    localizedDomainName ||
+    report.domainsExplored[0]?.title ||
+    (language === 'te' ? 'ఎంచుకున్న అభివృద్ధి విభాగం' : 'the selected developmental area');
   const hasStrengths = report.strengths && report.strengths.length > 0;
   const hasDiscussion = report.discussionAreas && report.discussionAreas.length > 0;
 
-  let summary = `Your champion (${childAge}) participated in the ManoSetu Developmental Screening on ${report.screeningDate}. `;
-  if (hasStrengths && !hasDiscussion) {
-    summary += `The answers recorded in the explored areas were mapped to strengths by the current demonstration rules. This is not a clinical clearance and does not rule out a developmental concern.`;
-  } else if (hasDiscussion) {
-    summary += `Your observations highlight several wonderful strengths alongside specific areas where your child would benefit from gentle home observation or a friendly review with a developmental pediatrician or specialist.`;
+  let summary: string;
+  if (language === 'te') {
+    summary = `మీ చిన్నారి (${childAge}) కోసం "${primaryDomain}" విభాగంలో 10 ప్రశ్నల స్క్రీనింగ్ పూర్తయింది. `;
+    if (hasStrengths && !hasDiscussion) {
+      summary += `మీరు పంచుకున్న రోజువారీ పరిశీలనలు ఈ విభాగంలో మంచి పునాదిని చూపిస్తున్నాయి. కింద ఇచ్చిన సరదా ఇంటి ఆటలను కొనసాగిస్తూ, మీ బిడ్డ ఎదుగుదలను సంతోషంగా గమనిస్తూ ఉండండి.`;
+    } else if (hasDiscussion) {
+      summary += `మీ పరిశీలనలు కొన్ని చక్కటి బలాలను చూపిస్తూనే, రోజువారీ ఆటలు మరియు సున్నితమైన మార్గదర్శనంతో మరింత మద్దతు ఇవ్వగల అంశాలను గుర్తించాయి. అదనపు స్పష్టత కోసం మీరు ఎప్పుడైనా నిపుణులను సంప్రదించవచ్చు.`;
+    } else {
+      summary += `ఈ స్క్రీనింగ్ మీ బిడ్డ రోజువారీ అలవాట్లను స్పష్టంగా నమోదు చేస్తుంది. కింద సూచించిన ఇంటి కార్యకలాపాలు మరియు అభ్యాస వనరులు మీకు ఉపయోగకరంగా ఉంటాయి.`;
+    }
   } else {
-    summary += `This screening captures your daily observations across key milestones, providing a clear foundation for future development and responsive parenting.`;
+    summary = `Thank you for completing the 10-question screening in ${primaryDomain} for your child (${childAge}). `;
+    if (hasStrengths && !hasDiscussion) {
+      summary += `Your everyday observations highlight a steady foundation in this area. Continue nurturing these skills through playful home routines and check in again as your child grows.`;
+    } else if (hasDiscussion) {
+      summary += `Your responses reflect meaningful strengths alongside a few everyday skills that may benefit from playful practice at home or a supportive conversation with a child development specialist.`;
+    } else {
+      summary += `This summary brings together your everyday observations to offer practical home play ideas and helpful guidance for your child's ongoing development.`;
+    }
   }
 
   const celebratedStrengths: AiCelebratedStrength[] = (report.strengths || []).slice(0, 4).map((s) => ({
     domainTitle: s.domainTitle,
     title: s.title,
     observation: s.parentObservation,
-    everydayStrength: s.therapistContext || 'Shows healthy foundation in this developmental domain.',
+    everydayStrength:
+      s.therapistContext ||
+      (language === 'te'
+        ? 'ఈ విభాగంలో ఆరోగ్యకరమైన అభివృద్ధి పునాదిని చూపిస్తుంది.'
+        : 'Shows a healthy foundation in everyday home routines.'),
   }));
 
   const areasToExploreGently: AiAreaToExplore[] = (report.discussionAreas || []).slice(0, 4).map((d) => ({
     domainTitle: d.domainTitle,
     title: d.title,
-    supportiveContext: d.therapistContext || 'An emerging skill that may benefit from extra daily opportunities.',
-    whatParentsCanNotice: d.practicalHomeTip || 'Notice how your child responds in unhurried moments at home.',
+    supportiveContext:
+      d.therapistContext ||
+      (language === 'te'
+        ? 'రోజువారీ ఆటల ద్వారా ప్రోత్సహించగల ఎదుగుతున్న నైపుణ్యం.'
+        : 'An emerging skill that may benefit from gentle daily play opportunities.'),
+    whatParentsCanNotice:
+      d.practicalHomeTip ||
+      (language === 'te'
+        ? 'ఇంట్లో ప్రశాంతమైన సమయాల్లో మీ బిడ్డ ఎలా స్పందిస్తుందో గమనించండి.'
+        : 'Notice how your child responds during calm, unhurried moments at home.'),
   }));
 
-  // Curate practical home activities based on domains explored
-  const practicalHomeActivities: AiHomeActivity[] = [];
-
-  // Communication / Social activities
-  if (report.domainsExplored.some((d) => d.id === 'communication' || d.id === 'social')) {
-    practicalHomeActivities.push({
-      title: 'Turn-Taking Mirror & Song Games',
-      targetDomain: 'Talking & Social Connection',
-      ageAppropriateActivity:
-        'Sit face-to-face during bath or mealtime. Make a sound or facial expression and pause for 5 seconds to give your child time to respond. Sing familiar home rhymes with playful hand gestures.',
-      whyItHelps: 'Builds reciprocal conversational rhythm, eye-gaze sharing, and communicative joy.',
-      householdItemsNeeded: 'Mirror, familiar family songs, unhurried time',
-    });
-  }
-
-  // Sensory / Movement activities
-  if (report.domainsExplored.some((d) => d.id === 'sensory' || d.id === 'movement')) {
-    practicalHomeActivities.push({
-      title: 'Calming Texture & Obstacle Play',
-      targetDomain: 'Sensory Comfort & Gross Motor',
-      ageAppropriateActivity:
-        'Create a soft floor path with pillows, cushions, and rolled blankets. Encourage bear crawling or stepping across textures. For touch sensitivity, try gentle oil massage or exploring dry grains (dal/chawal) with spoons.',
-      whyItHelps: 'Provides organizing deep proprioceptive input and desensitizes tactile defenses safely.',
-      householdItemsNeeded: 'Pillows, bedsheets, bowl of dry rice or pulses',
-    });
-  }
-
-  // Fine motor / Play activities
-  if (report.domainsExplored.some((d) => d.id === 'fine_motor' || d.id === 'play' || d.id === 'feeding')) {
-    practicalHomeActivities.push({
-      title: 'Finger Foods & Container Posting',
-      targetDomain: 'Hand Skills & Functional Play',
-      ageAppropriateActivity:
-        'Provide small cut fruits or roasted murmura to encourage pincer grasp. Cut a slit into an empty plastic container lid and encourage dropping bottle caps or cardboard coins inside.',
-      whyItHelps: 'Refines isolated finger control, wrist stability, and cause-and-effect problem solving.',
-      householdItemsNeeded: 'Empty container with lid, cardboard discs, finger foods',
-    });
-  }
-
-  // Behavior / Routines activities
-  if (practicalHomeActivities.length < 3) {
-    practicalHomeActivities.push({
-      title: 'Visual Bedtime & Transition Routine',
-      targetDomain: 'Routines & Self-Regulation',
-      ageAppropriateActivity:
-        'Use simple 3-step predictable sequences before bed or transitions (e.g., Dinner -> Wash hands -> Storybook). Announce changes 2 minutes ahead with gentle countdown cues.',
-      whyItHelps: 'Lowers transition anxiety by creating predictability in daily family rhythms.',
-      householdItemsNeeded: 'Favorite bedtime storybook, night lamp',
-    });
-  }
-
-  const questionsForSpecialist: string[] = [
-    'How do my child’s everyday milestones compare with typical age benchmarks for this stage?',
-    'What specific home routines or activities will most effectively support the areas we flagged?',
-    'Would a formal multidisciplinary assessment at a Child Development Centre (CDC) provide valuable baseline insights?',
-    'When would you recommend a follow-up screening to track milestone progression?',
-  ];
+  const primaryDomainId = report.domainsExplored[0]?.id || 'communication';
+  const learningBundle = getLearningRecommendationsForDomain(primaryDomainId);
+  const practicalHomeActivities: AiHomeActivity[] = learningBundle.funAtHomeActivities.map((act) => ({
+    title: pickLocalized(act.title, language),
+    targetDomain: primaryDomain,
+    ageAppropriateActivity: pickLocalized(act.howToDoIt, language),
+    whyItHelps: pickLocalized(act.developmentalPurpose, language),
+    householdItemsNeeded: pickLocalized(act.whatYouNeed, language),
+  }));
+  const questionsForSpecialist: string[] =
+    language === 'te'
+      ? [
+          'మా బిడ్డ వయసుకు తగినట్లుగా ఈ విభాగంలో రోజువారీ నైపుణ్యాలు ఎలా ఉన్నాయి?',
+          'ఇంట్లో ఏ సరదా కార్యకలాపాలు మా బిడ్డకు ఎక్కువగా సహాయపడతాయి?',
+          'చైల్డ్ డెవలప్‌మెంట్ సెంటర్ (CDC) లో నిపుణుల సలహా తీసుకోవడం ఉపయోగకరంగా ఉంటుందా?',
+        ]
+      : [
+          'How do my child’s everyday milestones compare with typical expectations for this age?',
+          'Which playful home routines can best support this developmental area?',
+          'Would an in-person or online consultation with a Child Development Centre specialist be helpful?',
+        ];
 
   const whenToSeekProfessionalReview: string[] = [];
   if (report.hasSafetySkillLoss) {
     whenToSeekProfessionalReview.push(
-      'PRIORITY ALERT: Any loss of previously mastered words, eye contact, or motor skills warrants timely pediatric evaluation.'
+      language === 'te'
+        ? 'PRIORITY ALERT: గతంలో నేర్చుకున్న మాటలు, కంటి చూపు లేదా నైపుణ్యాలు తగ్గినట్లయితే వెంటనే పిల్లల వైద్యులను సంప్రదించండి.'
+        : 'PRIORITY ALERT: Any loss of previously mastered words, eye contact, or motor skills warrants timely pediatric evaluation.'
     );
   }
-  if (hasDiscussion) {
-    whenToSeekProfessionalReview.push(
-      'When an area of developmental concern persists for more than 2–3 months despite supportive home activities.'
-    );
-    whenToSeekProfessionalReview.push(
-      'If everyday sensory overwhelm or communication frustration interferes with feeding, sleep, or family routines.'
-    );
-  } else {
-    whenToSeekProfessionalReview.push(
-      'Schedule routine developmental checkups at 9, 18, 24, and 36 months alongside scheduled pediatric wellness visits.'
-    );
-  }
+  whenToSeekProfessionalReview.push(
+    language === 'te'
+      ? 'ఏదైనా నైపుణ్యం గురించి మీకు నిరంతర సందేహం లేదా ఆందోళన ఉన్నప్పుడు నిపుణులను సంప్రదించండి.'
+      : 'Consider speaking with a pediatrician or Child Development Centre specialist whenever you have ongoing questions about your child’s everyday progress.'
+  );
 
   return {
     executiveSummary: summary,
@@ -159,10 +163,10 @@ export function generateSafeDeterministicReport(report: ParentOutcomeReport): Ai
     practicalHomeActivities,
     questionsForSpecialist,
     whenToSeekProfessionalReview,
-    screeningDisclaimer:
-      'ManoSetu Developmental Screening is an observational surveillance tool and NOT a diagnostic medical evaluation. Scores and observations reflect parent reports of everyday home routines. Clinical diagnoses can only be made by certified developmental pediatricians and licensed clinical multidisciplinary teams.',
+    screeningDisclaimer: language === 'te' ? DISCLAIMER_TE : DISCLAIMER_EN,
     isAiGenerated: false,
     generatedAt: new Date().toISOString(),
+    language,
   };
 }
 
@@ -170,10 +174,18 @@ export function generateSafeDeterministicReport(report: ParentOutcomeReport): Ai
  * Attempts to generate an empathetic AI-assisted explanation via the server-side API proxy.
  * If the server call fails, times out, or has no API key, seamlessly returns the safe deterministic fallback.
  */
-export async function generateAiParentReport(report: ParentOutcomeReport): Promise<AiParentReport> {
+export async function generateAiParentReport(
+  report: ParentOutcomeReport,
+  language: LanguageCode = 'en',
+  localizedDomainName?: string
+): Promise<AiParentReport> {
+  if (isStandaloneHtmlMode()) {
+    return generateSafeDeterministicReport(report, language, localizedDomainName);
+  }
+
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
 
     const response = await fetch('/api/report/generate', {
       method: 'POST',
@@ -182,6 +194,7 @@ export async function generateAiParentReport(report: ParentOutcomeReport): Promi
       },
       body: JSON.stringify({
         reportData: {
+          language,
           profileId: report.profileId,
           childAgeDisplay: report.childAgeDisplay,
           effectiveAgeMonths: report.effectiveAgeMonths,
@@ -189,7 +202,7 @@ export async function generateAiParentReport(report: ParentOutcomeReport): Promi
           screeningDate: report.screeningDate,
           domainsExplored: report.domainsExplored.map((d) => ({
             id: d.id,
-            title: d.title,
+            title: localizedDomainName || d.title,
             answeredCount: d.answeredCount,
             strengthsCount: d.strengths.length,
             discussionCount: d.discussionTopics.length,
@@ -206,6 +219,7 @@ export async function generateAiParentReport(report: ParentOutcomeReport): Promi
             title: d.title,
             parentObservation: d.parentObservation,
           })),
+          parentAdditionalNote: report.primaryConcern?.question || '',
           hasSafetySkillLoss: report.hasSafetySkillLoss,
         },
       }),
@@ -221,9 +235,8 @@ export async function generateAiParentReport(report: ParentOutcomeReport): Promi
           ...data.aiReport,
           isAiGenerated: true,
           generatedAt: new Date().toISOString(),
-          // Always ensure the non-diagnostic disclaimer is preserved exactly
-          screeningDisclaimer:
-            'ManoSetu Developmental Screening is an observational surveillance tool and NOT a diagnostic medical evaluation. Scores and observations reflect parent reports of everyday home routines. Clinical diagnoses can only be made by certified developmental pediatricians and licensed clinical multidisciplinary teams.',
+          language,
+          screeningDisclaimer: language === 'te' ? DISCLAIMER_TE : DISCLAIMER_EN,
         };
       }
     }
@@ -231,6 +244,5 @@ export async function generateAiParentReport(report: ParentOutcomeReport): Promi
     console.info('[aiReportService] Server AI proxy unavailable or timed out. Falling back to deterministic report.', err);
   }
 
-  // Safe deterministic fallback
-  return generateSafeDeterministicReport(report);
+  return generateSafeDeterministicReport(report, language, localizedDomainName);
 }

@@ -1,22 +1,20 @@
-import React, { useState } from 'react';
-import { AppScreen, ChampionDetails, DomainId, ObservationState, ScreeningIntakeMode } from './types';
-import { DEMO_OBSERVATION, DOMAINS } from './data/domains';
-import { PARENT_CONCERN_AREAS } from './config/adaptiveEngine';
+import React, { useCallback, useState } from 'react';
 import {
-  SCENARIO_1_ALL_EXPECTED,
-  SCENARIO_2_SINGLE_DOMAIN_EXPLORATION,
-  SCENARIO_3_MULTI_DOMAIN_AND_SAFETY,
-} from './data/demonstrationDatasets';
+  AppScreen,
+  ChampionDetails,
+  DomainId,
+  ObservationState,
+  ScreeningScoringResult,
+} from './types';
 import { Header } from './components/Header';
 import { BottomNav } from './components/BottomNav';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { ChampionDetailsScreen } from './components/ChampionDetailsScreen';
 import { DomainSelectionScreen } from './components/DomainSelectionScreen';
-import { SafetyGateScreen } from './components/SafetyGateScreen';
 import { DomainQuestionScreen } from './components/DomainQuestionScreen';
 import { ImportantQuestionScreen } from './components/ImportantQuestionScreen';
 import { ReviewScreen } from './components/ReviewScreen';
-import { ChampionProfileScreen } from './components/ChampionProfileScreen';
+import { ScreeningProcessingScreen } from './components/ScreeningProcessingScreen';
 import { FinalConfirmationScreen } from './components/FinalConfirmationScreen';
 import { ParentSummaryScreen } from './components/ParentSummaryScreen';
 import { PreviousAssessmentsScreen } from './components/PreviousAssessmentsScreen';
@@ -25,6 +23,8 @@ import { TherapistBriefScreen } from './components/TherapistBriefScreen';
 import { PuzzleBackground } from './components/PuzzleBackground';
 import { WebsiteFooter } from './components/WebsiteFooter';
 import { calculateDevelopmentalAge } from './utils/formatters';
+import { scoreAnswerOption } from './utils/scoringEngine';
+import { AiParentReport } from './services/aiReportService';
 import { screeningService } from './services/screeningService';
 import { AGE_GROUP_CONFIGS } from './config/ageGroups';
 import { useLanguage } from './i18n/LanguageContext';
@@ -40,43 +40,64 @@ const getInitialDateInfo = () => {
   };
 };
 
-const initialDateInfo = getInitialDateInfo();
-
-const INITIAL_CHAMPION_DETAILS: ChampionDetails = {
-  dob: '',
-  calculatedAgeMonths: 0,
-  screeningDate: initialDateInfo.screeningDate,
-  screeningTimestamp: initialDateInfo.sessionCreatedAt,
-  prematurity: 'no',
-  gender: 'boy',
-  languages: ['English'],
-  otherLanguage: '',
-  completedBy: 'parent',
-  anonymousId: screeningService.generateProfileId(),
-};
-
-const INITIAL_OBSERVATION_STATE: ObservationState = {
-  questionBankVersion: '2.1.0-age-aware',
-  screeningDate: initialDateInfo.screeningDate,
-  sessionCreatedAt: initialDateInfo.sessionCreatedAt,
-  championDetails: INITIAL_CHAMPION_DETAILS,
-  selectedDomainIds: ['communication', 'social', 'movement'],
-  domainAnswers: {},
-  conditionalAnswers: {},
-  oneImportantQuestion: '',
-  isSubmitted: false,
-};
+function createFreshObservationState(language: string, existingDetails?: ChampionDetails): ObservationState {
+  const freshDateInfo = getInitialDateInfo();
+  const verifiedIdentity = screeningService.getVerifiedAnonymousIdentity();
+  const parentId = verifiedIdentity?.parentId || screeningService.getOrCreateParentId();
+  return {
+    screeningId: screeningService.generateScreeningId(),
+    parentId,
+    selectedDomainId: undefined,
+    language,
+    voiceInputUsed: false,
+    questionBankVersion: '2.1.0-age-aware',
+    screeningDate: freshDateInfo.screeningDate,
+    sessionCreatedAt: freshDateInfo.sessionCreatedAt,
+    championDetails: existingDetails
+      ? {
+          ...existingDetails,
+          screeningDate: freshDateInfo.screeningDate,
+          screeningTimestamp: freshDateInfo.sessionCreatedAt,
+        }
+      : {
+          dob: '',
+          calculatedAgeMonths: 0,
+          screeningDate: freshDateInfo.screeningDate,
+          screeningTimestamp: freshDateInfo.sessionCreatedAt,
+          prematurity: 'no',
+          gender: 'boy',
+          languages: ['English'],
+          otherLanguage: '',
+          completedBy: 'parent',
+          parentMode: 'anonymous',
+          anonymousId: verifiedIdentity?.anonymousId || screeningService.generateProfileId(),
+          phoneVerified: verifiedIdentity?.phoneVerified || false,
+          phoneMasked: verifiedIdentity?.phoneMasked,
+          phoneHash: verifiedIdentity?.phoneHash,
+          phoneConsentGranted: verifiedIdentity?.phoneConsentGranted || false,
+          phoneConsentTimestamp: verifiedIdentity?.phoneConsentTimestamp,
+          phoneVerificationMode: verifiedIdentity?.phoneVerificationMode,
+        },
+    selectedDomainIds: [],
+    domainAnswers: {},
+    answerScores: {},
+    conditionalAnswers: {},
+    oneImportantQuestion: '',
+    isSubmitted: false,
+  };
+}
 
 export default function App() {
-  const { direction } = useLanguage();
+  const { direction, language } = useLanguage();
   const [currentScreen, setCurrentScreen] = useState<AppScreen>('welcome');
-  const [observationState, setObservationState] = useState<ObservationState>(INITIAL_OBSERVATION_STATE);
-
-  // Tracking domain question navigation
-  const [activeDomainIndex, setActiveDomainIndex] = useState<number>(0);
+  const [observationState, setObservationState] = useState<ObservationState>(() =>
+    createFreshObservationState('en')
+  );
+  const [precomputedAiReport, setPrecomputedAiReport] = useState<AiParentReport | null>(null);
   const [isEditModeFromReview, setIsEditModeFromReview] = useState<boolean>(false);
+  const [startAtLastQuestion, setStartAtLastQuestion] = useState<boolean>(false);
 
-  // Calculate live developmental age for age-aware filtering
+  // Calculate live developmental age for age-aware question bank resolution
   const ageData = calculateDevelopmentalAge(
     observationState.championDetails.dob,
     observationState.championDetails.prematurity,
@@ -85,66 +106,40 @@ export default function App() {
   );
 
   const effectiveAge = ageData.effectiveAgeMonths;
-  const activeAgeGroupId = observationState.ageGroupId || observationState.championDetails.ageGroupId || ageData.ageGroupId || undefined;
+  const activeAgeGroupId =
+    observationState.ageGroupId ||
+    observationState.championDetails.ageGroupId ||
+    ageData.ageGroupId ||
+    undefined;
 
-  // Quick Load Demo dataset for Nitin / Therapist demo
-  const handleLoadDemo = () => {
-    setObservationState({ ...DEMO_OBSERVATION });
-    setCurrentScreen('parent_summary');
-  };
+  const activeSingleDomainId: DomainId | null =
+    observationState.selectedDomainId || observationState.selectedDomainIds[0] || null;
 
-  // Load one of the 3 canonical demonstration scenarios
-  const handleLoadScenario = (scenarioId: 1 | 2 | 3) => {
-    let targetScenario: ObservationState;
-    if (scenarioId === 1) {
-      targetScenario = SCENARIO_1_ALL_EXPECTED;
-    } else if (scenarioId === 2) {
-      targetScenario = SCENARIO_2_SINGLE_DOMAIN_EXPLORATION;
-    } else {
-      targetScenario = SCENARIO_3_MULTI_DOMAIN_AND_SAFETY;
-    }
-    setObservationState({ ...targetScenario });
-    setCurrentScreen('parent_summary');
-  };
-
-  // Reset all to clean new observation with fresh local timestamp
+  // Full reset to Welcome
   const handleReset = () => {
-    const freshDateInfo = getInitialDateInfo();
-    setObservationState({
-      questionBankVersion: '2.1.0-age-aware',
-      screeningDate: freshDateInfo.screeningDate,
-      sessionCreatedAt: freshDateInfo.sessionCreatedAt,
-      championDetails: {
-        ...INITIAL_CHAMPION_DETAILS,
-        anonymousId: screeningService.generateProfileId(),
-        screeningDate: freshDateInfo.screeningDate,
-        screeningTimestamp: freshDateInfo.sessionCreatedAt,
-      },
-      selectedDomainIds: ['communication', 'understanding', 'social'],
-      domainAnswers: {},
-      conditionalAnswers: {},
-      oneImportantQuestion: '',
-      isSubmitted: false,
-    });
-    setActiveDomainIndex(0);
+    setPrecomputedAiReport(null);
+    setObservationState(createFreshObservationState(language));
     setIsEditModeFromReview(false);
+    setStartAtLastQuestion(false);
     setCurrentScreen('welcome');
   };
 
-  const handleResetAndStart = () => {
-    handleReset();
+  // Start a NEW separate screening session (fresh screeningId, preserving previous assessments)
+  const handleStartNewScreening = () => {
+    setPrecomputedAiReport(null);
+    setObservationState(createFreshObservationState(language));
+    setIsEditModeFromReview(false);
+    setStartAtLastQuestion(false);
     setCurrentScreen('champion_details');
   };
 
-  // Navigation handlers
-  const handleStartObservation = () => {
-    setCurrentScreen('champion_details');
-  };
-
-  const handleSaveChampionDetails = (details: ChampionDetails) => {
+  // Step 1 -> Step 2 (Age Group / Champion Details with Verified Anonymous Identity)
+  const handleSaveChampionDetails = (details: ChampionDetails, verifiedParentId?: string) => {
     const ageGroup = details.ageGroupId ? AGE_GROUP_CONFIGS[details.ageGroupId] : null;
     setObservationState((prev) => ({
       ...prev,
+      parentId: verifiedParentId || prev.parentId,
+      language,
       ageGroupId: details.ageGroupId || ageGroup?.id,
       questionBankId: details.questionBankId || ageGroup?.questionBankId,
       questionBankVersion: ageGroup?.questionBankVersion || prev.questionBankVersion,
@@ -155,106 +150,51 @@ export default function App() {
     setCurrentScreen('domain_selection');
   };
 
-  const handleToggleDomain = (domainId: DomainId) => {
+  // Step 2: STRICTLY SINGLE developmental area selection (replaces any prior selection)
+  const handleSelectSingleDomain = (domainId: DomainId) => {
     setObservationState((prev) => {
-      const exists = prev.selectedDomainIds.includes(domainId);
-      const updated = exists
-        ? prev.selectedDomainIds.filter((id) => id !== domainId)
-        : [...prev.selectedDomainIds, domainId];
+      const changed = prev.selectedDomainId !== domainId;
       return {
         ...prev,
-        selectedDomainIds: updated,
-      };
-    });
-  };
-
-  const handleToggleSelectAllDomains = () => {
-    setObservationState((prev) => {
-      if (prev.selectedDomainIds.length === DOMAINS.length) {
-        return { ...prev, selectedDomainIds: [] };
-      }
-      return { ...prev, selectedDomainIds: DOMAINS.map((d) => d.id) };
-    });
-  };
-
-  const handleSelectIntakeMode = (mode: ScreeningIntakeMode) => {
-    setObservationState((prev) => {
-      let updatedDomainIds = prev.selectedDomainIds;
-      if (mode === 'general') {
-        updatedDomainIds = DOMAINS.map((d) => d.id);
-      }
-      return {
-        ...prev,
-        intakeMode: mode,
-        selectedDomainIds: updatedDomainIds,
-      };
-    });
-  };
-
-  const handleToggleConcern = (concernId: string) => {
-    setObservationState((prev) => {
-      const prevConcerns = prev.parentSelectedConcerns || [];
-      const isSelected = prevConcerns.includes(concernId);
-      const nextConcerns = isSelected
-        ? prevConcerns.filter((c) => c !== concernId)
-        : [...prevConcerns, concernId];
-
-      const autoDomainIds = new Set<DomainId>(prev.selectedDomainIds);
-      if (!isSelected) {
-        const found = PARENT_CONCERN_AREAS.find((c) => c.id === concernId);
-        if (found) {
-          found.recommendedDomainIds.forEach((d) => autoDomainIds.add(d));
-        }
-      }
-
-      return {
-        ...prev,
-        parentSelectedConcerns: nextConcerns,
-        selectedDomainIds: Array.from(autoDomainIds),
+        selectedDomainId: domainId,
+        selectedDomainIds: [domainId],
+        // Clear answers only if user switches area before starting questions
+        domainAnswers: changed ? {} : prev.domainAnswers,
+        answerScores: changed ? {} : prev.answerScores,
       };
     });
   };
 
   const handleContinueFromDomainSelection = () => {
-    if (observationState.selectedDomainIds.length === 0) return;
-    setActiveDomainIndex(0);
+    if (!activeSingleDomainId) return;
     setIsEditModeFromReview(false);
-    setCurrentScreen('safety_gate');
+    setStartAtLastQuestion(false);
+    setCurrentScreen('domain_questions');
   };
 
-  const handleAnswerQuestion = (questionId: string, answer: string | string[]) => {
+  // Step 3: Record strictly single-choice answer + 0–100 score
+  const handleAnswerQuestion = (questionId: string, answer: string) => {
+    const scoreRecord = scoreAnswerOption(
+      questionId,
+      answer,
+      activeSingleDomainId || undefined
+    );
     setObservationState((prev) => ({
       ...prev,
       domainAnswers: {
         ...prev.domainAnswers,
         [questionId]: answer,
       },
+      answerScores: scoreRecord
+        ? {
+            ...(prev.answerScores || {}),
+            [questionId]: scoreRecord,
+          }
+        : prev.answerScores,
     }));
   };
 
-  const handleAnswerConditional = (followUpId: string, answer: string | string[]) => {
-    setObservationState((prev) => ({
-      ...prev,
-      conditionalAnswers: {
-        ...prev.conditionalAnswers,
-        [followUpId]: answer,
-      },
-    }));
-  };
-
-  const handleNextDomain = () => {
-    if (activeDomainIndex < observationState.selectedDomainIds.length - 1) {
-      setActiveDomainIndex((prev) => prev + 1);
-    }
-  };
-
-  const handlePrevDomain = () => {
-    if (activeDomainIndex > 0) {
-      setActiveDomainIndex((prev) => prev - 1);
-    }
-  };
-
-  const handleFinishAllDomains = () => {
+  const handleCompleteTenQuestions = () => {
     if (isEditModeFromReview) {
       setIsEditModeFromReview(false);
       setCurrentScreen('review');
@@ -263,45 +203,70 @@ export default function App() {
     }
   };
 
-  const handleSaveImportantQuestion = (answer: string) => {
+  // Step 4 (Question 11): Primary Direct Submit -> 60-second Processing Screen (skips mandatory review)
+  const handleDirectSubmitFromQ11 = (answer: string, voiceUsed: boolean) => {
+    setPrecomputedAiReport(null);
     setObservationState((prev) => ({
       ...prev,
+      language,
       oneImportantQuestion: answer,
+      voiceInputUsed: voiceUsed,
+    }));
+    setCurrentScreen('processing_report');
+  };
+
+  // Step 4 (Question 11): Optional Review button -> ReviewScreen
+  const handleOpenOptionalReview = (answer: string, voiceUsed: boolean) => {
+    setObservationState((prev) => ({
+      ...prev,
+      language,
+      oneImportantQuestion: answer,
+      voiceInputUsed: voiceUsed,
     }));
     setCurrentScreen('review');
   };
 
-  const handleEditDomainFromReview = (domainId: DomainId) => {
-    const idx = observationState.selectedDomainIds.indexOf(domainId);
-    if (idx !== -1) {
-      setActiveDomainIndex(idx);
-      setIsEditModeFromReview(true);
-      setCurrentScreen('domain_questions');
-    }
+  // Optional Review -> Direct Submit to 60-second Processing Screen
+  const handleSubmitFromReview = () => {
+    setPrecomputedAiReport(null);
+    setCurrentScreen('processing_report');
   };
 
-  const handleEditImportantQuestionFromReview = () => {
-    setCurrentScreen('important_question');
+  const handleEditDomainFromReview = () => {
+    setIsEditModeFromReview(true);
+    setStartAtLastQuestion(false);
+    setCurrentScreen('domain_questions');
   };
 
-  const handleContinueToProfile = () => {
-    setCurrentScreen('champion_profile');
-  };
+  // Step 5: 60-Second Processing Complete -> Completion / Ready Screen (WhatsApp / View Report)
+  const handleProcessingComplete = useCallback(
+    (
+      submittedState: ObservationState,
+      _scoringResult: ScreeningScoringResult,
+      aiReport: AiParentReport
+    ) => {
+      setObservationState(submittedState);
+      setPrecomputedAiReport(aiReport);
+      setCurrentScreen('final_confirmation');
+    },
+    []
+  );
 
-  const handleSubmitForProfessionalReview = async () => {
-    const now = new Date();
-    const formattedTime = `Submitted on ${now.toLocaleDateString()} at ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-
-    const submittedState: ObservationState = {
-      ...observationState,
-      isSubmitted: true,
-      submittedAt: formattedTime,
-      questionBankVersion: '2.1.0-age-aware',
-    };
-
-    setObservationState(submittedState);
-    await screeningService.submitObservation(submittedState);
-    setCurrentScreen('final_confirmation');
+  const handleVerifyWhatsApp = (phoneNumber: string) => {
+    setObservationState((prev) => {
+      const updated: ObservationState = {
+        ...prev,
+        championDetails: {
+          ...prev.championDetails,
+          whatsAppNumber: phoneNumber,
+          whatsAppVerified: true,
+        },
+      };
+      if (updated.isSubmitted) {
+        screeningService.submitObservation(updated).catch(() => null);
+      }
+      return updated;
+    });
   };
 
   const handleUpdateTherapistNotes = (notes: string) => {
@@ -311,18 +276,6 @@ export default function App() {
     }));
   };
 
-  const handleVerifyWhatsApp = (phoneNumber: string) => {
-    setObservationState((prev) => ({
-      ...prev,
-      championDetails: {
-        ...prev.championDetails,
-        whatsAppNumber: phoneNumber,
-        whatsAppVerified: true,
-      },
-    }));
-  };
-
-  // Generic Back Navigation determination
   const handleGenericBack = () => {
     switch (currentScreen) {
       case 'champion_details':
@@ -331,51 +284,29 @@ export default function App() {
       case 'domain_selection':
         setCurrentScreen('champion_details');
         break;
-      case 'safety_gate':
-        setCurrentScreen('domain_selection');
-        break;
       case 'domain_questions':
         if (isEditModeFromReview) {
           setIsEditModeFromReview(false);
           setCurrentScreen('review');
-        } else if (activeDomainIndex > 0) {
-          setActiveDomainIndex((prev) => prev - 1);
         } else {
-          setCurrentScreen('safety_gate');
+          setCurrentScreen('domain_selection');
         }
         break;
       case 'important_question':
-        setActiveDomainIndex(observationState.selectedDomainIds.length - 1);
+        setStartAtLastQuestion(true);
         setCurrentScreen('domain_questions');
         break;
       case 'review':
         setCurrentScreen('important_question');
         break;
-      case 'champion_profile':
-        setCurrentScreen('review');
-        break;
       case 'final_confirmation':
-        setCurrentScreen('champion_profile');
+        setCurrentScreen('previous_assessments');
         break;
       case 'parent_summary':
-        if (observationState.isSubmitted) {
-          setCurrentScreen('final_confirmation');
-        } else {
-          setCurrentScreen('review');
-        }
+        setCurrentScreen('previous_assessments');
         break;
       case 'previous_assessments':
         setCurrentScreen('welcome');
-        break;
-      case 'therapist_process':
-        setCurrentScreen('final_confirmation');
-        break;
-      case 'therapist_brief':
-        if (observationState.isSubmitted) {
-          setCurrentScreen('parent_summary');
-        } else {
-          setCurrentScreen('champion_profile');
-        }
         break;
       default:
         setCurrentScreen('welcome');
@@ -396,9 +327,11 @@ export default function App() {
       <Header
         currentScreen={currentScreen}
         onNavigate={setCurrentScreen}
-        onBack={currentScreen !== 'welcome' ? handleGenericBack : undefined}
-        onLoadDemo={handleLoadDemo}
-        onLoadScenario={handleLoadScenario}
+        onBack={
+          currentScreen !== 'welcome' && currentScreen !== 'processing_report'
+            ? handleGenericBack
+            : undefined
+        }
         onReset={handleReset}
         hasObservations={hasObservations}
         isSubmitted={observationState.isSubmitted}
@@ -408,9 +341,7 @@ export default function App() {
       <div className="flex-1 flex flex-col justify-start">
         {currentScreen === 'welcome' && (
           <WelcomeScreen
-            onStart={handleStartObservation}
-            onUseDemo={handleLoadDemo}
-            onLoadScenario={handleLoadScenario}
+            onStart={handleStartNewScreening}
             onViewPreviousAssessments={() => setCurrentScreen('previous_assessments')}
           />
         )}
@@ -425,69 +356,43 @@ export default function App() {
 
         {currentScreen === 'domain_selection' && (
           <DomainSelectionScreen
-            selectedDomainIds={observationState.selectedDomainIds}
+            selectedDomainId={activeSingleDomainId}
             childAgeMonths={effectiveAge}
-            childAgeDisplay={ageData.effectiveDisplay}
             ageGroupId={activeAgeGroupId}
             isPrematurityAdjusted={ageData.isPrematurityAdjusted}
-            intakeMode={observationState.intakeMode || 'general'}
-            selectedConcerns={observationState.parentSelectedConcerns || []}
-            onSelectIntakeMode={handleSelectIntakeMode}
-            onToggleConcern={handleToggleConcern}
-            onToggleDomain={handleToggleDomain}
-            onSelectAll={handleToggleSelectAllDomains}
+            onSelectDomain={handleSelectSingleDomain}
             onContinue={handleContinueFromDomainSelection}
             onBack={() => setCurrentScreen('champion_details')}
           />
         )}
 
-        {currentScreen === 'safety_gate' && (
-          <SafetyGateScreen
-            initialAnswer={String(observationState.domainAnswers.safety_skill_loss || '')}
-            initialDetails={(observationState.conditionalAnswers.safety_skill_loss_detail as string[]) || []}
-            onBack={() => setCurrentScreen('domain_selection')}
-            onContinue={(answer, details) => {
-              setObservationState((prev) => ({
-                ...prev,
-                domainAnswers: { ...prev.domainAnswers, safety_skill_loss: answer },
-                conditionalAnswers: { ...prev.conditionalAnswers, safety_skill_loss_detail: details },
-              }));
-              setCurrentScreen('domain_questions');
-            }}
-          />
-        )}
-
-        {currentScreen === 'domain_questions' && (
+        {currentScreen === 'domain_questions' && activeSingleDomainId && (
           <DomainQuestionScreen
-            selectedDomainIds={observationState.selectedDomainIds}
-            currentDomainIndex={activeDomainIndex}
+            selectedDomainId={activeSingleDomainId}
             childAgeMonths={effectiveAge}
-            childAgeDisplay={ageData.effectiveDisplay}
             ageGroupId={activeAgeGroupId}
-            isPrematurityAdjusted={ageData.isPrematurityAdjusted}
             domainAnswers={observationState.domainAnswers}
-            conditionalAnswers={observationState.conditionalAnswers}
             onAnswerQuestion={handleAnswerQuestion}
-            onAnswerConditional={handleAnswerConditional}
-            onNextDomain={handleNextDomain}
-            onPrevDomain={handlePrevDomain}
-            onFinishAllDomains={handleFinishAllDomains}
-            onBackToSelection={() => setCurrentScreen('safety_gate')}
+            onCompleteTenQuestions={handleCompleteTenQuestions}
+            onBackToSelection={() => setCurrentScreen('domain_selection')}
             editModeFromReview={isEditModeFromReview}
             onReturnToReview={() => {
               setIsEditModeFromReview(false);
               setCurrentScreen('review');
             }}
+            startAtLastQuestion={startAtLastQuestion}
           />
         )}
 
-        {currentScreen === 'important_question' && (
+        {currentScreen === 'important_question' && activeSingleDomainId && (
           <ImportantQuestionScreen
-            selectedDomainIds={observationState.selectedDomainIds}
+            selectedDomainId={activeSingleDomainId}
             initialAnswer={observationState.oneImportantQuestion}
-            onSave={handleSaveImportantQuestion}
+            initialVoiceUsed={observationState.voiceInputUsed}
+            onSubmitDirect={handleDirectSubmitFromQ11}
+            onOpenReview={handleOpenOptionalReview}
             onBack={() => {
-              setActiveDomainIndex(observationState.selectedDomainIds.length - 1);
+              setStartAtLastQuestion(true);
               setCurrentScreen('domain_questions');
             }}
           />
@@ -497,31 +402,25 @@ export default function App() {
           <ReviewScreen
             observationState={observationState}
             onEditDomain={handleEditDomainFromReview}
-            onEditImportantQuestion={handleEditImportantQuestionFromReview}
-            onContinueToProfile={handleContinueToProfile}
+            onEditImportantQuestion={() => setCurrentScreen('important_question')}
+            onSubmitScreening={handleSubmitFromReview}
             onBack={() => setCurrentScreen('important_question')}
           />
         )}
 
-        {currentScreen === 'champion_profile' && (
-          <ChampionProfileScreen
+        {currentScreen === 'processing_report' && (
+          <ScreeningProcessingScreen
             observationState={observationState}
-            onSubmitForReview={handleSubmitForProfessionalReview}
-            onEdit={() => setCurrentScreen('review')}
-            onBack={() => setCurrentScreen('review')}
+            onComplete={handleProcessingComplete}
           />
         )}
 
         {currentScreen === 'final_confirmation' && (
           <FinalConfirmationScreen
-            onGoHome={() => setCurrentScreen('welcome')}
-            onViewTherapistProcess={() => setCurrentScreen('therapist_process')}
-            onViewParentSummary={() => setCurrentScreen('parent_summary')}
-            onViewTherapistBrief={() => setCurrentScreen('therapist_brief')}
-            anonymousId={observationState.championDetails.anonymousId}
-            isVerified={observationState.championDetails.parentMode === 'verified'}
-            whatsAppPhone={observationState.championDetails.whatsAppNumber}
-            isWhatsAppVerified={observationState.championDetails.whatsAppVerified}
+            observationState={observationState}
+            onViewReport={() => setCurrentScreen('parent_summary')}
+            onViewPreviousAssessments={() => setCurrentScreen('previous_assessments')}
+            onStartNewScreening={handleStartNewScreening}
             onVerifyWhatsApp={handleVerifyWhatsApp}
           />
         )}
@@ -529,19 +428,22 @@ export default function App() {
         {currentScreen === 'parent_summary' && (
           <ParentSummaryScreen
             observationState={observationState}
+            precomputedAiReport={precomputedAiReport}
             onGoHome={() => setCurrentScreen('welcome')}
-            onViewTherapistBrief={() => setCurrentScreen('therapist_brief')}
-            onViewTherapistProcess={() => setCurrentScreen('therapist_process')}
+            onViewPreviousAssessments={() => setCurrentScreen('previous_assessments')}
+            onStartNewScreening={handleStartNewScreening}
+            onVerifyWhatsApp={handleVerifyWhatsApp}
           />
         )}
 
         {currentScreen === 'previous_assessments' && (
           <PreviousAssessmentsScreen
             onSelectObservation={(saved, targetScreen) => {
+              setPrecomputedAiReport(null);
               setObservationState(saved);
               setCurrentScreen(targetScreen);
             }}
-            onStartNewObservation={handleResetAndStart}
+            onStartNewObservation={handleStartNewScreening}
             onGoHome={() => setCurrentScreen('welcome')}
           />
         )}
@@ -558,19 +460,13 @@ export default function App() {
           <TherapistBriefScreen
             observationState={observationState}
             onUpdateTherapistNotes={handleUpdateTherapistNotes}
-            onBackToParentView={() => {
-              if (observationState.isSubmitted) {
-                setCurrentScreen('parent_summary');
-              } else {
-                setCurrentScreen('champion_profile');
-              }
-            }}
+            onBackToParentView={() => setCurrentScreen('parent_summary')}
           />
         )}
       </div>
 
       {/* ManoSetu Website Footer */}
-      {currentScreen !== 'domain_questions' && (
+      {currentScreen !== 'domain_questions' && currentScreen !== 'processing_report' && (
         <WebsiteFooter
           onNavigate={setCurrentScreen}
           hasObservations={hasObservations}
@@ -578,11 +474,13 @@ export default function App() {
       )}
 
       {/* Mobile Bottom Navigation */}
-      <BottomNav
-        currentScreen={currentScreen}
-        onNavigate={setCurrentScreen}
-        hasObservations={hasObservations}
-      />
+      {currentScreen !== 'processing_report' && (
+        <BottomNav
+          currentScreen={currentScreen}
+          onNavigate={setCurrentScreen}
+          hasObservations={hasObservations}
+        />
+      )}
     </div>
   );
 }

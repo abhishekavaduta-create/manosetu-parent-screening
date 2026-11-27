@@ -9,6 +9,10 @@ import { SAFETY_QUESTION_TRANSLATIONS } from './data/safetyQuestion.translations
 import { HINDI_QUESTION_TRANSLATIONS } from './data/batch_hindi';
 import { URDU_QUESTION_TRANSLATIONS } from './data/batch_urdu';
 import { REGIONAL_QUESTION_TRANSLATIONS } from './data/batch_regional';
+import { TELUGU_0_3_TRANSLATIONS } from './data/batch_telugu_0_3';
+import { TELUGU_4_5_TRANSLATIONS } from './data/batch_telugu_4_5';
+import { TELUGU_6_8_TRANSLATIONS } from './data/batch_telugu_6_8';
+import { TELUGU_9_12_TRANSLATIONS } from './data/batch_telugu_9_12';
 import { getEffectiveQuestionTitle } from '../../utils/formatters';
 
 // Assemble all registered question translation batches
@@ -17,6 +21,10 @@ const ALL_TRANSLATIONS: TranslatedQuestion[] = [
   ...HINDI_QUESTION_TRANSLATIONS,
   ...URDU_QUESTION_TRANSLATIONS,
   ...REGIONAL_QUESTION_TRANSLATIONS,
+  ...TELUGU_0_3_TRANSLATIONS,
+  ...TELUGU_4_5_TRANSLATIONS,
+  ...TELUGU_6_8_TRANSLATIONS,
+  ...TELUGU_9_12_TRANSLATIONS,
 ];
 
 // Fast O(1) lookup table keyed by `${language}:${questionId}`

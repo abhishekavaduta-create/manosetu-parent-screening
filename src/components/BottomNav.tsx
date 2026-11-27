@@ -24,7 +24,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   }
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 w-full z-40 bg-[#fff1e5]/95 backdrop-blur-md border-t border-[#bcc9cc]/40 py-1.5 px-3 flex justify-around items-center shadow-lg">
+    <nav className="md:hidden fixed bottom-0 left-0 w-full z-40 bg-[#fff1e5]/95 backdrop-blur-md border-t border-[#bcc9cc]/40 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] px-3 flex justify-around items-center shadow-lg">
       <button
         onClick={() => onNavigate('welcome')}
         className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-all cursor-pointer ${

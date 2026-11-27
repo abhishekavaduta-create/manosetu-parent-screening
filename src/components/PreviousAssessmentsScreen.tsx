@@ -2,10 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { ObservationState } from '../types';
 import { screeningService } from '../services/screeningService';
 import { getDomainById } from '../data/domains';
-import { calculateDevelopmentalAge } from '../utils/formatters';
+import { calculateDevelopmentalAge, formatCompactChildAge } from '../utils/formatters';
+import { useLanguage } from '../i18n/LanguageContext';
+import { isStandaloneHtmlMode } from '../utils/runtimeEnv';
 
 interface PreviousAssessmentsScreenProps {
-  onSelectObservation: (state: ObservationState, targetScreen: 'parent_summary' | 'therapist_brief' | 'review') => void;
+  onSelectObservation: (
+    state: ObservationState,
+    targetScreen: 'parent_summary' | 'therapist_brief' | 'review'
+  ) => void;
   onStartNewObservation: () => void;
   onGoHome: () => void;
 }
@@ -15,6 +20,7 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
   onStartNewObservation,
   onGoHome,
 }) => {
+  const { t, language } = useLanguage();
   const [assessments, setAssessments] = useState<ObservationState[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [lookupMessage, setLookupMessage] = useState<string | null>(null);
@@ -28,10 +34,10 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
     setAssessments(list);
   };
 
-  const handleDelete = (anonymousId: string, e: React.MouseEvent) => {
+  const handleDelete = (identifier: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(`Are you sure you want to remove assessment ${anonymousId}?`)) {
-      screeningService.deleteObservation(anonymousId);
+    if (window.confirm(t('history.delete_confirm', { id: identifier }))) {
+      screeningService.deleteObservation(identifier);
       loadSavedAssessments();
     }
   };
@@ -45,15 +51,25 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
     if (found) {
       onSelectObservation(found, 'parent_summary');
     } else {
-      setLookupMessage(`No saved assessment found with Profile ID "${searchQuery.trim()}". Check the format (e.g., MS-CH-84920).`);
+      setLookupMessage(t('history.not_found', { query: searchQuery.trim() }));
     }
   };
 
   const filteredAssessments = assessments.filter((a) => {
-    const id = a.championDetails.anonymousId.toLowerCase();
-    const concern = (a.oneImportantQuestion || '').toLowerCase();
     const query = searchQuery.toLowerCase().trim();
-    return id.includes(query) || concern.includes(query);
+    if (!query) return true;
+    const screenId = (a.screeningId || '').toLowerCase();
+    const profileId = a.championDetails.anonymousId.toLowerCase();
+    const areaId = (a.selectedDomainId || a.selectedDomainIds[0] || '').toLowerCase();
+    const areaTitle = (getDomainById(a.selectedDomainId || a.selectedDomainIds[0])?.title || '').toLowerCase();
+    const note = (a.oneImportantQuestion || '').toLowerCase();
+    return (
+      screenId.includes(query) ||
+      profileId.includes(query) ||
+      areaId.includes(query) ||
+      areaTitle.includes(query) ||
+      note.includes(query)
+    );
   });
 
   return (
@@ -61,34 +77,36 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#f9dec0]">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="bg-[#b1f0d2] text-[#003927] px-3 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border border-[#69a58a]/30">
-              Previous Assessments
-            </span>
-            <span className="text-xs font-semibold text-[#8e4e14] bg-[#ffdcc4] px-2.5 py-0.5 rounded-full">
-              {assessments.length} Stored Profile{assessments.length === 1 ? '' : 's'}
-            </span>
-          </div>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#006879] tracking-tight">
-            Saved Champion Observations
+          <p className="text-xs font-bold uppercase tracking-wider text-[#006879] mb-1">
+            {t('history.badge')} · {t('history.count_label', { count: assessments.length })}
+          </p>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl text-[#1b1c1c] tracking-tight">
+            {t('history.title')}
           </h1>
-          <p className="text-xs sm:text-sm text-[#3d494c] mt-1">
-            Access previous developmental screenings, review specialist briefs, and track observational progress over time.
+          <p className="text-xs sm:text-sm text-[#3d494c] mt-1 max-w-xl leading-relaxed">
+            {t('history.subtitle')}
           </p>
         </div>
 
         <button
           type="button"
           onClick={onStartNewObservation}
-          className="px-5 py-3 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full font-display font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer shrink-0"
+          className="min-h-[46px] px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full font-display font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-base">add</span>
-          <span>Start New Observation</span>
+          <span>{t('history.start_new_btn')}</span>
         </button>
       </div>
 
-      {/* Profile ID Search & Lookup Bar */}
-      <section className="bg-white rounded-3xl p-4 sm:p-5 border border-[#f9dec0] shadow-sm mb-6">
+      {/* Standalone Browser Storage Notice */}
+      {isStandaloneHtmlMode() && (
+        <div className="mb-5 rounded-2xl bg-[#fff1e5] border border-[#FCCD9C] px-4 py-3 text-xs text-[#783d01] leading-relaxed">
+          {t('standalone.storage_notice')}
+        </div>
+      )}
+
+      {/* Search & Lookup Bar */}
+      <section className="bg-white rounded-3xl p-4 sm:p-5 border border-[#FCCD9C] shadow-xs mb-6">
         <form onSubmit={handleSearchLookup} className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <span className="material-symbols-outlined absolute left-3.5 top-3 text-[#6d797d] text-lg">
@@ -98,173 +116,167 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by Profile ID (e.g. MS-CH-84920) or concern..."
-              className="w-full rounded-2xl border border-[#bcc9cc] bg-[#fff8f4] pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#1b1c1c] focus:border-[#006879] outline-none"
+              placeholder={t('history.search_placeholder')}
+              className="w-full rounded-2xl border border-[#bcc9cc] bg-[#fffaf5] pl-10 pr-4 py-2.5 text-xs sm:text-sm text-[#1b1c1c] focus:border-[#006879] focus:bg-white outline-none"
             />
           </div>
           <button
             type="submit"
-            className="px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-2xl font-display font-semibold text-xs sm:text-sm cursor-pointer transition-all"
+            className="min-h-[44px] px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-2xl font-display font-semibold text-xs sm:text-sm cursor-pointer transition-all whitespace-nowrap"
           >
-            Lookup Profile
+            {t('history.lookup_btn')}
           </button>
         </form>
 
         {lookupMessage && (
-          <p className="text-xs text-[#ba1a1a] mt-2 bg-[#ffdad6]/30 p-2.5 rounded-xl border border-[#ba1a1a]/30">
+          <p className="text-xs text-[#93000a] mt-2.5 bg-[#fff4f2] p-2.5 rounded-xl border border-[#ba1a1a]/30">
             {lookupMessage}
           </p>
         )}
       </section>
 
-      {/* List of Previous Assessments */}
+      {/* Saved Screenings List */}
       <div className="space-y-4">
         {filteredAssessments.length === 0 ? (
-          <div className="bg-white rounded-3xl p-8 border border-[#f9dec0] text-center space-y-3">
+          <div className="bg-white rounded-3xl p-8 border border-[#FCCD9C] text-center space-y-3">
             <div className="w-16 h-16 rounded-full bg-[#fff1e5] text-[#006879] mx-auto flex items-center justify-center">
               <span className="material-symbols-outlined text-3xl">history_edu</span>
             </div>
             <h3 className="font-display font-bold text-lg text-[#1b1c1c]">
-              No matching assessments found
+              {t('history.empty_title')}
             </h3>
-            <p className="text-xs sm:text-sm text-[#6d797d] max-w-sm mx-auto">
-              You can start a new developmental observation for your Champion or search with another Profile ID.
+            <p className="text-xs sm:text-sm text-[#556063] max-w-sm mx-auto leading-relaxed">
+              {t('history.empty_desc')}
             </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={onStartNewObservation}
-                className="px-6 py-2.5 bg-[#006879] text-white rounded-full text-xs font-semibold hover:bg-[#004e5c]"
+                className="min-h-[44px] px-6 py-2.5 bg-[#006879] text-white rounded-full text-xs sm:text-sm font-semibold hover:bg-[#004e5c] cursor-pointer"
               >
-                Start Observation
+                {t('history.start_new_btn')}
               </button>
             </div>
           </div>
         ) : (
           filteredAssessments.map((item) => {
+            const recordId = item.screeningId || item.championDetails.anonymousId;
+            const primaryAreaId = item.selectedDomainId || item.selectedDomainIds[0];
+            const domain = primaryAreaId ? getDomainById(primaryAreaId) : undefined;
+            const areaTitle = primaryAreaId
+              ? t(`domain.${primaryAreaId}`) !== `domain.${primaryAreaId}`
+                ? t(`domain.${primaryAreaId}`)
+                : domain?.title || primaryAreaId
+              : '';
+
             const ageData = calculateDevelopmentalAge(
               item.championDetails.dob,
               item.championDetails.prematurity,
               item.championDetails.weeksEarly ?? 4,
               item.championDetails.screeningDate
             );
+            const ageGroupLabel = item.ageGroupId
+              ? t(`age_group_short.${item.ageGroupId}`)
+              : formatCompactChildAge(ageData.effectiveAgeMonths, language);
+
+            const dateStr =
+              item.screeningDate ||
+              item.championDetails.screeningDate ||
+              (item.submittedAt ? item.submittedAt.split('T')[0] : '');
+
+            const langLabel =
+              item.language === 'te'
+                ? 'తెలుగు'
+                : item.language === 'hi'
+                  ? 'हिंदी'
+                  : item.language === 'ur'
+                    ? 'اردو'
+                    : 'English';
 
             return (
-              <div
-                key={item.championDetails.anonymousId}
-                className="bg-white rounded-3xl p-5 sm:p-6 border border-[#f9dec0] shadow-sm hover:border-[#20a7c1] hover:shadow-md transition-all flex flex-col justify-between"
+              <article
+                key={recordId}
+                className="bg-white rounded-3xl p-5 sm:p-6 border border-[#FCCD9C] shadow-xs hover:border-[#1DB2C7] transition-all flex flex-col justify-between gap-4"
               >
-                <div>
-                  {/* Top Row: Profile ID + Status + Delete */}
-                  <div className="flex items-center justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-display font-black text-lg text-[#006879] tracking-wider">
-                        {item.championDetails.anonymousId}
-                      </span>
-                      {item.isSubmitted ? (
-                        <span className="bg-[#b1f0d2]/70 text-[#003927] text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-[#69a58a]/40">
-                          Intake Submitted
-                        </span>
-                      ) : (
-                        <span className="bg-[#ffdcc4] text-[#783d01] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                          Draft Session
-                        </span>
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {domain && (
+                        <div className="w-11 h-11 rounded-2xl bg-[#fff1e5] text-[#006879] flex items-center justify-center shrink-0">
+                          <span className="material-symbols-outlined text-xl">{domain.icon}</span>
+                        </div>
                       )}
-                      <span className="text-[11px] text-[#6d797d]">
-                        {item.championDetails.screeningDate || (item.submittedAt ? item.submittedAt.split('T')[0] : 'Recent')}
-                      </span>
+                      <div className="min-w-0">
+                        <h2 className="font-display font-bold text-base sm:text-lg text-[#1b1c1c] leading-snug">
+                          {areaTitle}
+                        </h2>
+                        <p className="text-xs text-[#556063]">
+                          <span className="font-mono font-bold text-[#006879]">{recordId}</span>
+                          {dateStr ? ` · ${dateStr}` : ''}
+                        </p>
+                      </div>
                     </div>
 
                     <button
                       type="button"
-                      onClick={(e) => handleDelete(item.championDetails.anonymousId, e)}
-                      className="p-1 text-[#6d797d] hover:text-[#ba1a1a] rounded-lg transition-colors cursor-pointer"
-                      title="Remove assessment"
+                      onClick={(e) => handleDelete(recordId, e)}
+                      className="w-9 h-9 rounded-full text-[#6d797d] hover:text-[#ba1a1a] hover:bg-[#fff4f2] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      aria-label="Remove"
                     >
-                      <span className="material-symbols-outlined text-base">delete_outline</span>
+                      <span className="material-symbols-outlined text-lg">delete_outline</span>
                     </button>
                   </div>
 
-                  {/* Metadata Chips */}
-                  <div className="flex flex-wrap items-center gap-2 mb-3 text-xs">
-                    <span className="bg-[#fff1e5] text-[#783d01] font-semibold px-2.5 py-1 rounded-lg">
-                      Age: {ageData.effectiveDisplay} {ageData.isPrematurityAdjusted ? '(Corrected)' : ''}
+                  {/* Clean Metadata Row */}
+                  <div className="text-xs text-[#3d494c] flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>
+                      <strong>{t('history.age_label')}:</strong> {ageGroupLabel}
                     </span>
-                    <span className="bg-[#fff1e5] text-[#3d494c] px-2.5 py-1 rounded-lg capitalize">
-                      {item.championDetails.gender ? `Gender: ${item.championDetails.gender}` : 'Child'}
+                    <span className="text-[#bcc9cc]">·</span>
+                    <span>
+                      <strong>{t('history.language_label')}:</strong> {langLabel}
                     </span>
-                    <span className="bg-[#fff1e5] text-[#3d494c] px-2.5 py-1 rounded-lg">
-                      {item.championDetails.languages.join(', ') || 'English'}
-                    </span>
-                    <span className="bg-[#abedff]/25 text-[#006879] font-medium px-2.5 py-1 rounded-lg">
-                      v{item.questionBankVersion || '2.1.0'}
+                    <span className="text-[#bcc9cc]">·</span>
+                    <span>
+                      {t('history.answered_badge', {
+                        count: Object.keys(item.domainAnswers).length,
+                      })}
                     </span>
                   </div>
 
-                  {/* Domains Explored Icons */}
-                  <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                    <span className="text-[11px] font-bold text-[#8e4e14] mr-1">Areas:</span>
-                    {item.selectedDomainIds.map((dId) => {
-                      const domain = getDomainById(dId);
-                      if (!domain) return null;
-                      return (
-                        <span
-                          key={domain.id}
-                          className="inline-flex items-center gap-1 bg-[#fff8f4] text-[#006879] border border-[#f9dec0] px-2 py-0.5 rounded-md text-[11px] font-semibold"
-                        >
-                          <span className="material-symbols-outlined text-xs">{domain.icon}</span>
-                          <span>{domain.title.split('&')[0]}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-
-                  {/* Primary Concern snippet */}
-                  {item.oneImportantQuestion && (
-                    <div className="bg-[#fff8f4] p-3 rounded-xl border border-[#f9dec0]/60 text-xs text-[#3d494c] italic mb-4">
-                      "{item.oneImportantQuestion}"
-                    </div>
+                  {item.oneImportantQuestion?.trim() && (
+                    <p className="text-xs text-[#3d494c] bg-[#fffaf5] p-3 rounded-xl border border-[#f2dfd0] italic line-clamp-2">
+                      “{item.oneImportantQuestion.trim()}”
+                    </p>
                   )}
                 </div>
 
-                {/* Card Actions */}
-                <div className="pt-3 border-t border-[#f9dec0]/60 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#6d797d]">
-                    {Object.keys(item.domainAnswers).length} observations recorded
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectObservation(item, 'therapist_brief')}
-                      className="px-3 py-1.5 bg-white hover:bg-[#fff8f4] text-[#006879] border border-[#006879] rounded-xl text-xs font-semibold cursor-pointer"
-                    >
-                      Specialist Brief
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSelectObservation(item, 'parent_summary')}
-                      className="px-4 py-1.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-xl text-xs font-semibold cursor-pointer shadow-xs"
-                    >
-                      View Parent Summary
-                    </button>
-                  </div>
+                {/* Action Row */}
+                <div className="pt-3 border-t border-[#f2dfd0] flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onSelectObservation(item, 'parent_summary')}
+                    className="min-h-[42px] px-5 py-2 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full text-xs sm:text-sm font-display font-semibold cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
+                  >
+                    <span>{t('history.view_report_btn')}</span>
+                    <span className="material-symbols-outlined text-base">arrow_forward</span>
+                  </button>
                 </div>
-              </div>
+              </article>
             );
           })
         )}
       </div>
 
-      {/* Return Home */}
+      {/* Back to Home */}
       <div className="pt-8">
         <button
           type="button"
           onClick={onGoHome}
-          className="px-5 py-2.5 rounded-full border border-[#bcc9cc] text-[#006879] text-xs font-semibold hover:bg-[#fff1e5] cursor-pointer flex items-center gap-1.5"
+          className="min-h-[44px] px-5 py-2.5 rounded-full border border-[#bcc9cc] bg-white text-[#006879] text-xs sm:text-sm font-semibold hover:bg-[#fff1e5] cursor-pointer flex items-center gap-1.5"
         >
-          <span className="material-symbols-outlined text-sm">arrow_back</span>
-          <span>Back to Home</span>
+          <span className="material-symbols-outlined text-base">arrow_back</span>
+          <span>{t('history.back_home')}</span>
         </button>
       </div>
     </main>

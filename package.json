@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx src/test/screeningEngine.test.ts && tsx src/test/multilingualQuestionBank.test.ts && tsx src/test/adaptiveScreeningEngine.test.ts"
+    "test": "tsx src/test/screeningEngine.test.ts && tsx src/test/multilingualQuestionBank.test.ts && tsx src/test/adaptiveScreeningEngine.test.ts && tsx src/test/scoringAndTelugu.test.ts && tsx src/test/revisedParentJourney.test.ts",
+    "export:html": "node scripts/exportStandaloneHtml.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

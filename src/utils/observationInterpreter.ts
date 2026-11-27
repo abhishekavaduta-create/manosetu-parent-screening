@@ -71,7 +71,7 @@ export interface ParentOutcomeReport {
   }>;
 }
 
-const COURSE_CATALOG: Record<string, { name: string; focus: string }> = {
+export const COURSE_CATALOG: Record<string, { name: string; focus: string }> = {
   C01: {
     name: 'Child Development Basics',
     focus: 'Foundational developmental milestones, responsive interaction & growth tracking.',

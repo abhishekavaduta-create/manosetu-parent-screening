@@ -1,6 +1,6 @@
 {
   "name": "ManoSetu Developmental Screening",
   "description": "ManoSetu Child Development & Screening platform for parent-reported developmental observations, age-aware milestone screening, and specialist review.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

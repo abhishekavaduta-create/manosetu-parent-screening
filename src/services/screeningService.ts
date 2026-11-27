@@ -1,18 +1,32 @@
 /**
- * Screening Service Interface & Placeholder Implementation
+ * Screening Service Interface & Local Persistence Implementation
  *
- * Backend integration boundary for submitting observations, fetching saved
- * observation sessions, and synchronizing with ManoSetu's backend database.
+ * Stores EVERY single-area developmental screening as its own separate assessment
+ * record with unique Screening ID, Parent ID, selected developmental area,
+ * age group, language, answers, answer scores, screening date, and generated report.
  */
 
 import { ObservationState, ChampionDetails } from '../types';
-import { API_CONFIG } from '../config/constants';
 import { DEMO_OBSERVATION } from '../data/domains';
 
 const STORAGE_KEY = 'manosetu_screenings_v2';
+const PARENT_ID_KEY = 'manosetu_parent_id_v1';
+const VERIFIED_IDENTITY_KEY = 'manosetu_verified_identity_v1';
+
+export interface VerifiedAnonymousIdentity {
+  anonymousId: string;
+  parentId: string;
+  phoneMasked: string;
+  phoneHash: string;
+  phoneVerified: boolean;
+  phoneConsentGranted: boolean;
+  phoneConsentTimestamp: string;
+  phoneVerificationMode: 'live_sms' | 'preview_not_configured';
+}
 
 export interface SubmitObservationResponse {
   success: boolean;
+  screeningId: string;
   anonymousId: string;
   submittedAt: string;
   status: 'received' | 'under_review' | 'completed';
@@ -20,6 +34,7 @@ export interface SubmitObservationResponse {
 }
 
 export interface ObservationSummary {
+  screeningId: string;
   anonymousId: string;
   championDetails: ChampionDetails;
   domainCount: number;
@@ -27,13 +42,62 @@ export interface ObservationSummary {
   status: 'draft' | 'submitted' | 'reviewed';
 }
 
-function getStoredObservations(): ObservationState[] {
+function getSafeStorage(): Storage | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    if (typeof localStorage !== 'undefined') {
+      return localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Strips raw phone numbers before saving screening records so phone numbers are
+ * never stored in plaintext or exposed in shareable report snapshots.
+ */
+function sanitizeObservationForStorage(state: ObservationState): ObservationState {
+  const { parentPhone: _omitPhone, whatsAppNumber: _omitWa, ...safeChampionDetails } =
+    state.championDetails;
+  const sanitizedReferral = state.cdcReferral
+    ? { ...state.cdcReferral, parentPhone: undefined }
+    : undefined;
+
+  return {
+    ...state,
+    championDetails: {
+      ...safeChampionDetails,
+      parentPhone: undefined,
+      whatsAppNumber: undefined,
+    },
+    cdcReferral: sanitizedReferral,
+  };
+}
+
+function getRecordKey(item: ObservationState): string {
+  return item.screeningId || item.championDetails.anonymousId;
+}
+
+function getStoredObservations(): ObservationState[] {
+  const storage = getSafeStorage();
+  if (!storage) return [];
+
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
     if (!raw) {
-      // Seed with DEMO_OBSERVATION as an initial completed screening
-      const initial = [{ ...DEMO_OBSERVATION, isSubmitted: true, submittedAt: '2026-10-20T10:30:00.000Z' }];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+      const initial: ObservationState[] = [
+        {
+          ...DEMO_OBSERVATION,
+          screeningId: 'MS-SCR-DEMO01',
+          parentId: 'MS-PAR-DEMO01',
+          selectedDomainId: DEMO_OBSERVATION.selectedDomainIds[0],
+          language: 'en',
+          isSubmitted: true,
+          submittedAt: '2026-10-20T10:30:00.000Z',
+        },
+      ];
+      storage.setItem(STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
     return JSON.parse(raw);
@@ -44,92 +108,24 @@ function getStoredObservations(): ObservationState[] {
 }
 
 function saveStoredObservations(items: ObservationState[]): void {
+  const storage = getSafeStorage();
+  if (!storage) return;
+
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    storage.setItem(STORAGE_KEY, JSON.stringify(items));
   } catch (e) {
     console.error('Error saving screenings to localStorage', e);
   }
 }
 
-/**
- * Service to manage screening lifecycle operations
- */
 export const screeningService = {
   /**
-   * Submits a completed parent observation to the ManoSetu backend.
-   * Persists to local storage for instant multi-session and Previous Assessments access.
+   * Generates a unique Screening ID per developmental area assessment.
+   * Format: MS-SCR-XXXXX
    */
-  async submitObservation(
-    state: ObservationState
-  ): Promise<SubmitObservationResponse> {
-    const submittedState: ObservationState = {
-      ...state,
-      isSubmitted: true,
-      submittedAt: new Date().toISOString(),
-      questionBankVersion: state.questionBankVersion || '2.1.0-age-aware',
-    };
-
-    console.info(
-      `[screeningService.submitObservation] Submitting profile ${submittedState.championDetails.anonymousId}`
-    );
-
-    // Save to local persistence
-    const currentList = getStoredObservations();
-    const existingIndex = currentList.findIndex(
-      (item) => item.championDetails.anonymousId === submittedState.championDetails.anonymousId
-    );
-
-    if (existingIndex >= 0) {
-      currentList[existingIndex] = submittedState;
-    } else {
-      currentList.unshift(submittedState);
-    }
-    saveStoredObservations(currentList);
-
-    return new Promise((resolve) => {
-      setTimeout(() => {
-        resolve({
-          success: true,
-          anonymousId: submittedState.championDetails.anonymousId,
-          submittedAt: submittedState.submittedAt || new Date().toISOString(),
-          status: 'received',
-          message: 'Observations securely received for professional review.',
-        });
-      }, 400);
-    });
-  },
-
-  /**
-   * Retrieves an existing observation by its Developmental Profile ID.
-   */
-  async getObservationById(
-    anonymousId: string
-  ): Promise<ObservationState | null> {
-    console.info(`[screeningService.getObservationById] Fetching ${anonymousId}`);
-    const items = getStoredObservations();
-    const found = items.find(
-      (item) =>
-        item.championDetails.anonymousId.trim().toUpperCase() ===
-        anonymousId.trim().toUpperCase()
-    );
-    return found || null;
-  },
-
-  /**
-   * Returns all stored observation sessions (drafts and submitted).
-   */
-  getSavedObservations(): ObservationState[] {
-    return getStoredObservations();
-  },
-
-  /**
-   * Deletes an observation from local storage.
-   */
-  deleteObservation(anonymousId: string): void {
-    const items = getStoredObservations().filter(
-      (item) => item.championDetails.anonymousId !== anonymousId
-    );
-    saveStoredObservations(items);
+  generateScreeningId(): string {
+    const randomDigits = Math.floor(10000 + Math.random() * 90000);
+    return `MS-SCR-${randomDigits}`;
   },
 
   /**
@@ -140,5 +136,150 @@ export const screeningService = {
     const randomDigits = Math.floor(10000 + Math.random() * 90000);
     return `MS-CH-${randomDigits}`;
   },
-};
 
+  /**
+   * Retrieves the currently verified anonymous identity (masked phone + hash + anonymous ID)
+   * if the parent has already completed OTP verification on this browser.
+   */
+  getVerifiedAnonymousIdentity(): VerifiedAnonymousIdentity | null {
+    const storage = getSafeStorage();
+    if (!storage) return null;
+    try {
+      const raw = storage.getItem(VERIFIED_IDENTITY_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as VerifiedAnonymousIdentity;
+      if (parsed && parsed.phoneVerified && parsed.anonymousId && parsed.parentId) {
+        return parsed;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Associates and persists the verified anonymous identity (never storing raw phone digits).
+   */
+  saveVerifiedAnonymousIdentity(identity: VerifiedAnonymousIdentity): void {
+    const storage = getSafeStorage();
+    if (!storage) return;
+    try {
+      storage.setItem(VERIFIED_IDENTITY_KEY, JSON.stringify(identity));
+      storage.setItem(PARENT_ID_KEY, identity.parentId);
+    } catch (e) {
+      console.error('Error saving verified anonymous identity', e);
+    }
+  },
+
+  /**
+   * Clears saved verified anonymous identity if parent explicitly switches mobile number.
+   */
+  clearVerifiedAnonymousIdentity(): void {
+    const storage = getSafeStorage();
+    if (!storage) return;
+    try {
+      storage.removeItem(VERIFIED_IDENTITY_KEY);
+    } catch {
+      // ignore
+    }
+  },
+
+  /**
+   * Returns a stable Parent ID for this browser/parent so multiple separate
+   * developmental-area screenings remain linked to the same parent history.
+   */
+  getOrCreateParentId(): string {
+    const verified = this.getVerifiedAnonymousIdentity();
+    if (verified?.parentId) return verified.parentId;
+
+    const storage = getSafeStorage();
+    if (!storage) {
+      return `MS-PAR-${Math.floor(10000 + Math.random() * 90000)}`;
+    }
+    const existing = storage.getItem(PARENT_ID_KEY);
+    if (existing) return existing;
+    const created = `MS-PAR-${Math.floor(10000 + Math.random() * 90000)}`;
+    storage.setItem(PARENT_ID_KEY, created);
+    return created;
+  },
+
+  /**
+   * Submits and persists a completed single-area parent screening as its own
+   * separate assessment record. Previous assessments are always preserved.
+   */
+  async submitObservation(
+    state: ObservationState
+  ): Promise<SubmitObservationResponse> {
+    const screeningId = state.screeningId || this.generateScreeningId();
+    const parentId = state.parentId || this.getOrCreateParentId();
+    const submittedAt = state.submittedAt || new Date().toISOString();
+
+    const submittedState = sanitizeObservationForStorage({
+      ...state,
+      screeningId,
+      parentId,
+      selectedDomainId: state.selectedDomainId || state.selectedDomainIds[0],
+      isSubmitted: true,
+      submittedAt,
+      questionBankVersion: state.questionBankVersion || '2.1.0-age-aware',
+    });
+
+    console.info(
+      `[screeningService.submitObservation] Saving separate screening ${screeningId} (Parent: ${parentId}, Area: ${submittedState.selectedDomainId})`
+    );
+
+    const currentList = getStoredObservations();
+    const existingIndex = currentList.findIndex(
+      (item) => getRecordKey(item) === screeningId
+    );
+
+    if (existingIndex >= 0) {
+      currentList[existingIndex] = submittedState;
+    } else {
+      currentList.unshift(submittedState);
+    }
+    saveStoredObservations(currentList);
+
+    return {
+      success: true,
+      screeningId,
+      anonymousId: submittedState.championDetails.anonymousId,
+      submittedAt,
+      status: 'completed',
+      message: 'Screening saved securely to your Previous Assessments.',
+    };
+  },
+
+  /**
+   * Retrieves an existing screening by Screening ID or Developmental Profile ID.
+   */
+  async getObservationById(
+    lookupId: string
+  ): Promise<ObservationState | null> {
+    const normalized = lookupId.trim().toUpperCase();
+    const items = getStoredObservations();
+    const found = items.find(
+      (item) =>
+        (item.screeningId && item.screeningId.trim().toUpperCase() === normalized) ||
+        item.championDetails.anonymousId.trim().toUpperCase() === normalized
+    );
+    return found || null;
+  },
+
+  /**
+   * Returns all stored screening assessments (most recent first).
+   */
+  getSavedObservations(): ObservationState[] {
+    return getStoredObservations();
+  },
+
+  /**
+   * Deletes a specific assessment by its Screening ID (or legacy Profile ID).
+   */
+  deleteObservation(identifier: string): void {
+    const items = getStoredObservations().filter(
+      (item) => getRecordKey(item) !== identifier && item.championDetails.anonymousId !== identifier
+    );
+    saveStoredObservations(items);
+  },
+};

@@ -176,6 +176,42 @@ export const SAFETY_QUESTION_TRANSLATIONS: TranslatedQuestion[] = [
         subLabel: 'గతంలో క్రమంగా మాట్లాడటం, చూపించడం లేదా ఆడటం చేసేవారు, ఇప్పుడు చేయడం లేదు',
       },
     ],
+    conditionalFollowUp: {
+      title: 'ఏ విభాగంలో నైపుణ్యం తగ్గడం లేదా మార్పును గమనించారు?',
+      helperText: 'గతంలో స్థిరంగా కనిపించి ఇప్పుడు తగ్గిన లేదా ఆగిపోయిన అన్ని విభాగాలను ఎంచుకోండి.',
+      options: [
+        {
+          value: 'words_speech',
+          englishLabel: 'Words, spoken sounds, or naming objects',
+          label: 'పదాలు, మాట్లాడే శబ్దాలు లేదా వస్తువుల పేర్లు చెప్పడం',
+        },
+        {
+          value: 'gestures_pointing',
+          englishLabel: 'Gestures (such as pointing, waving, or showing)',
+          label: 'సైగలు (వేలితో చూపించడం, బై చెప్పడం లేదా వస్తువులు చూపించడం)',
+        },
+        {
+          value: 'social_connection',
+          englishLabel: 'Eye contact, smiling, or responding to name',
+          label: 'కంటి చూపు కలపడం, నవ్వడం లేదా పేరు పిలిచినప్పుడు స్పందించడం',
+        },
+        {
+          value: 'play_skills',
+          englishLabel: 'Pretend play, toy exploration, or interactive games',
+          label: 'ఊహాత్మక ఆటలు, బొమ్మలతో ఆడటం లేదా కలిసి ఆడే ఆటలు',
+        },
+        {
+          value: 'movement_balance',
+          englishLabel: 'Walking, balance, climbing, or physical coordination',
+          label: 'నడక, సమతుల్యత, మెట్లు ఎక్కడం లేదా శారీరక సమన్వయం',
+        },
+        {
+          value: 'hand_use',
+          englishLabel: 'Using fingers to grasp, hold utensils, or manipulate objects',
+          label: 'వేళ్లతో పట్టుకోవడం, స్పూన్ ఉపయోగించడం లేదా చిన్న వస్తువులు పట్టుకోవడం',
+        },
+      ],
+    },
     reviewStatus: 'pending_clinical_review',
     clinicalReviewNotes:
       'Initial developmental translation; pending qualified pediatric clinical and linguistic review. Standardized English remains authoritative baseline.',

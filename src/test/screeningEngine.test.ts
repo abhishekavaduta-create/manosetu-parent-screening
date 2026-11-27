@@ -565,16 +565,16 @@ results.push({
   passed: allExpectedCodesPresent && allFieldsPresent && SUPPORTED_LANGUAGES.length === 8,
 });
 
-// 2. Status verification: te, kn, ta, ml, bn must be 'coming_soon', en, hi, ur 'available'
-const comingSoonLangs = ['te', 'kn', 'ta', 'ml', 'bn'];
-const availableLangs = ['en', 'hi', 'ur'];
+// 2. Status verification: kn, ta, ml, bn must be 'coming_soon'; en, te, hi, ur 'available'
+const comingSoonLangs = ['kn', 'ta', 'ml', 'bn'];
+const availableLangs = ['en', 'te', 'hi', 'ur'];
 const correctStatuses =
   comingSoonLangs.every((c) => SUPPORTED_LANGUAGES.find((l) => l.code === c)?.status === 'coming_soon') &&
   availableLangs.every((c) => SUPPORTED_LANGUAGES.find((l) => l.code === c)?.status === 'available');
 
 results.push({
   id: 'MultiLang-Status-Verification',
-  name: 'Multilingual: Regional languages without full translations marked coming_soon; en, hi, ur marked available',
+  name: 'Multilingual: Regional languages without full translations marked coming_soon; en, te, hi, ur marked available',
   input: { dob: '2022-10-28', screeningDate: '2026-10-28' },
   expected: { months: 48, ageGroupId: '4_5', questionBankId: 'qb_4_5', isEligible: true },
   actual: {
@@ -609,28 +609,35 @@ results.push({
   passed: rtlCorrect && ltrCorrect,
 });
 
-// 4. Urdu translation dictionary completeness
+// 4. Urdu & Telugu translation dictionary completeness
 const urduDict = translations.ur;
+const teluguDict = translations.te;
 const hasUrduKeys =
   Boolean(urduDict) &&
   typeof urduDict['app.brand'] === 'string' &&
   typeof urduDict['step1.title'] === 'string' &&
   typeof urduDict['btn.next_question'] === 'string';
+const hasTeluguKeys =
+  Boolean(teluguDict) &&
+  typeof teluguDict['app.brand'] === 'string' &&
+  typeof teluguDict['step1.title'] === 'string' &&
+  typeof teluguDict['btn.next_question'] === 'string' &&
+  typeof teluguDict['processing.step_6'] === 'string';
 
 results.push({
-  id: 'MultiLang-Urdu-Translations',
-  name: 'Multilingual: Urdu translations dictionary provided for active screening navigation and labels',
+  id: 'MultiLang-Urdu-Telugu-Translations',
+  name: 'Multilingual: Urdu and Telugu translation dictionaries provided for active screening navigation and labels',
   input: { dob: '2022-10-28', screeningDate: '2026-10-28' },
   expected: { months: 48, ageGroupId: '4_5', questionBankId: 'qb_4_5', isEligible: true },
   actual: {
     months: 48,
     ageGroupId: '4_5',
     questionBankId: 'qb_4_5',
-    isEligible: hasUrduKeys,
-    display: `Urdu brand: "${urduDict?.['app.brand']}", step1: "${urduDict?.['step1.title']}"`,
+    isEligible: hasUrduKeys && hasTeluguKeys,
+    display: `Urdu brand: "${urduDict?.['app.brand']}", Telugu brand: "${teluguDict?.['app.brand']}"`,
     isFuture: false,
   },
-  passed: hasUrduKeys,
+  passed: hasUrduKeys && hasTeluguKeys,
 });
 
 // Print detailed test report

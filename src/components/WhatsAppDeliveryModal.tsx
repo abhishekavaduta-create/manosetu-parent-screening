@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { ObservationState } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+import { getDomainById } from '../data/domains';
+import { isStandaloneHtmlMode } from '../utils/runtimeEnv';
 
 interface WhatsAppDeliveryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onVerified: (phoneNumber: string) => void;
-  anonymousId: string;
+  observationState?: ObservationState;
+  anonymousId?: string;
   initialPhone?: string;
 }
 
@@ -12,110 +17,185 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
   isOpen,
   onClose,
   onVerified,
+  observationState,
   anonymousId,
   initialPhone = '',
 }) => {
-  const [step, setStep] = useState<'phone' | 'otp' | 'success'>('phone');
-  const [phoneNumber, setPhoneNumber] = useState(initialPhone);
-  const [otp, setOtp] = useState('');
+  const { t, language } = useLanguage();
+  const [step, setStep] = useState<'form' | 'sent'>('form');
+  const [phoneNumber, setPhoneNumber] = useState(initialPhone.replace(/\D/g, '').slice(-10));
+  const [consentChecked, setConsentChecked] = useState(false);
   const [phoneError, setPhoneError] = useState('');
-  const [otpError, setOtpError] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consentError, setConsentError] = useState('');
+  const [copiedSummary, setCopiedSummary] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setPhoneNumber(initialPhone.replace(/\D/g, '').slice(-10));
+      setPhoneError('');
+      setConsentError('');
+      setCopiedSummary(false);
+    }
+  }, [isOpen, initialPhone]);
 
   if (!isOpen) return null;
 
-  const handlePhoneSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanNumber = phoneNumber.replace(/\D/g, '');
-    if (cleanNumber.length !== 10) {
-      setPhoneError('Please enter a valid 10-digit mobile number');
-      return;
-    }
-    setPhoneError('');
-    setIsSubmitting(true);
+  const refId =
+    observationState?.screeningId ||
+    anonymousId ||
+    observationState?.championDetails.anonymousId ||
+    'MS-SCR-00000';
 
-    // Simulate instant sending of OTP
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setStep('otp');
-      setOtp('4829'); // Pre-fill demo OTP for effortless review
-    }, 400);
+  const activeDomainId =
+    observationState?.selectedDomainId || observationState?.selectedDomainIds[0];
+  const domainInfo = activeDomainId ? getDomainById(activeDomainId) : undefined;
+  const areaTitle = activeDomainId
+    ? t(`domain.${activeDomainId}`) !== `domain.${activeDomainId}`
+      ? t(`domain.${activeDomainId}`)
+      : domainInfo?.title || ''
+    : '';
+  const ageGroupLabel = observationState?.ageGroupId
+    ? t(`age_group_short.${observationState.ageGroupId}`)
+    : '';
+  const standaloneMode = isStandaloneHtmlMode();
+  const summaryScore =
+    observationState?.generatedReport?.summaryScore ??
+    observationState?.scoringResult?.domainSummaries[0]?.averageScore ??
+    null;
+
+  // Build privacy-safe summary message (no private PII exposed on public URLs)
+  const buildPrivacySafeSummary = (): string => {
+    const dateStr =
+      observationState?.screeningDate ||
+      observationState?.championDetails.screeningDate ||
+      new Date().toISOString().split('T')[0];
+
+    if (language === 'te') {
+      return [
+        `మనోసేతు అభివృద్ధి స్క్రీనింగ్ సారాంశం`,
+        `స్క్రీనింగ్ ID: ${refId}`,
+        areaTitle ? `అభివృద్ధి విభాగం: ${areaTitle}` : '',
+        ageGroupLabel ? `వయస్సు సమూహం: ${ageGroupLabel}` : '',
+        `తేదీ: ${dateStr}`,
+        summaryScore !== null ? `సారాంశ సూచిక: ${summaryScore}/100` : '',
+        `గమనిక: ఇది తల్లిదండ్రుల పరిశీలన ఆధారిత స్క్రీనింగ్ మాత్రమే, వైద్య నిర్ధారణ కాదు.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    return [
+      `ManoSetu Developmental Screening Summary`,
+      `Screening ID: ${refId}`,
+      areaTitle ? `Developmental Area: ${areaTitle}` : '',
+      ageGroupLabel ? `Age Group: ${ageGroupLabel}` : '',
+      `Date: ${dateStr}`,
+      summaryScore !== null ? `Screening Summary Indicator: ${summaryScore}/100` : '',
+      `Note: Parent-guided developmental screening only — not a medical diagnosis.`,
+    ]
+      .filter(Boolean)
+      .join('\n');
   };
 
-  const handleOtpSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (otp.length < 4) {
-      setOtpError('Please enter the 4-digit verification code');
-      return;
-    }
-    setOtpError('');
-    setIsSubmitting(true);
+    const cleanNumber = phoneNumber.replace(/\D/g, '');
+    let hasError = false;
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setStep('success');
-      onVerified(phoneNumber);
-    }, 400);
+    if (cleanNumber.length !== 10) {
+      setPhoneError(t('whatsapp.phone_error'));
+      hasError = true;
+    } else {
+      setPhoneError('');
+    }
+
+    if (!consentChecked) {
+      setConsentError(t('whatsapp.consent_error'));
+      hasError = true;
+    } else {
+      setConsentError('');
+    }
+
+    if (hasError) return;
+
+    onVerified(cleanNumber);
+    setStep('sent');
+  };
+
+  const handleCopySummary = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(buildPrivacySafeSummary());
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2500);
+    }
   };
 
   const handleClose = () => {
-    setStep('phone');
-    setOtpError('');
+    setStep('form');
     setPhoneError('');
+    setConsentError('');
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-[#f9dec0] text-center relative overflow-hidden">
+      <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-[#FCCD9C] relative overflow-hidden">
         {/* Close Button */}
         <button
+          type="button"
           onClick={handleClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-[#6d797d] hover:bg-[#fff1e5] transition-colors cursor-pointer"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full text-[#6d797d] hover:bg-[#fff1e5] flex items-center justify-center transition-colors cursor-pointer"
           aria-label="Close"
         >
           <span className="material-symbols-outlined text-xl">close</span>
         </button>
 
-        {/* STEP 1: Phone Number Entry */}
-        {step === 'phone' && (
+        {step === 'form' && (
           <div className="space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#b1f0d2] text-[#003927] flex items-center justify-center mx-auto shadow-sm">
+            <div className="w-14 h-14 rounded-2xl bg-[#7DC7AB]/25 text-[#003927] flex items-center justify-center mx-auto">
               <span className="material-symbols-outlined text-3xl">chat</span>
             </div>
 
-            <div>
-              <h3 className="font-display font-bold text-xl sm:text-2xl text-[#1b1c1c]">
-                Where should we send your report?
+            <div className="text-center">
+              <h3 className="font-display font-bold text-xl text-[#1b1c1c]">
+                {t('whatsapp.title')}
               </h3>
               <p className="text-xs sm:text-sm text-[#3d494c] mt-1.5 leading-relaxed">
-                Enter a WhatsApp number where you would like to receive your developmental report.
+                {t('whatsapp.subtitle')}
               </p>
             </div>
 
-            {/* Privacy Reassurance Note */}
-            <div className="bg-[#fff1e5] border border-[#ffab69]/60 rounded-2xl p-3 text-left flex items-start gap-2.5">
-              <span className="material-symbols-outlined text-[#783d01] text-lg shrink-0 mt-0.5">
+            {/* Privacy Safeguard Note */}
+            <div className="bg-[#fffaf5] border border-[#FCCD9C] rounded-2xl p-3.5 text-left flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-[#006879] text-lg shrink-0 mt-0.5">
                 shield
               </span>
-              <div className="text-xs text-[#783d01]">
-                <p className="font-bold">Your Champion's name is not required.</p>
-                <p className="text-[#3d494c] mt-0.5">
-                  This number is used strictly for report delivery and clinical communication.
-                </p>
+              <div className="text-xs text-[#3d494c] leading-relaxed">
+                <p className="font-bold text-[#006879]">{t('whatsapp.privacy_title')}</p>
+                <p className="mt-0.5">{t('whatsapp.privacy_body')}</p>
               </div>
             </div>
 
-            <form onSubmit={handlePhoneSubmit} className="space-y-4 pt-1">
-              <div className="text-left">
-                <label className="block text-xs font-semibold text-[#1b1c1c] mb-1.5">
-                  WhatsApp Number (India)
+            {standaloneMode && (
+              <div className="bg-[#fff1e5] border border-[#F39157]/60 rounded-2xl p-3 text-left text-xs text-[#783d01] leading-relaxed">
+                {t('standalone.whatsapp_notice')}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="whatsapp-phone-input"
+                  className="block text-xs font-bold text-[#1b1c1c] mb-1.5"
+                >
+                  {t('whatsapp.phone_label')}
                 </label>
                 <div className="flex">
                   <span className="inline-flex items-center px-3.5 rounded-l-xl border border-r-0 border-[#bcc9cc] bg-[#fff1e5] text-xs font-bold text-[#783d01]">
                     +91
                   </span>
                   <input
+                    id="whatsapp-phone-input"
                     type="tel"
                     value={phoneNumber}
                     onChange={(e) => {
@@ -125,155 +205,105 @@ export const WhatsAppDeliveryModal: React.FC<WhatsAppDeliveryModalProps> = ({
                     placeholder="98765 43210"
                     maxLength={10}
                     autoFocus
-                    required
-                    className="w-full rounded-r-xl border border-[#bcc9cc] bg-[#fff8f4] px-3.5 py-2.5 text-sm font-medium text-[#1b1c1c] focus:border-[#006879] focus:bg-white outline-none tracking-wider"
+                    className="w-full rounded-r-xl border border-[#bcc9cc] bg-[#fffaf5] px-3.5 py-2.5 text-sm font-medium text-[#1b1c1c] focus:border-[#006879] focus:bg-white outline-none tracking-wider"
                   />
                 </div>
                 {phoneError && (
-                  <p className="text-xs text-[#ba1a1a] mt-1 font-medium">{phoneError}</p>
+                  <p className="text-xs text-[#93000a] mt-1 font-semibold">{phoneError}</p>
                 )}
-                <span className="text-[11px] text-[#6d797d] mt-1 block">
-                  Reference Profile ID: <strong>{anonymousId}</strong>
-                </span>
+              </div>
+
+              {/* Explicit Sharing Consent Checkbox */}
+              <div>
+                <label className="flex items-start gap-2.5 cursor-pointer text-left">
+                  <input
+                    type="checkbox"
+                    checked={consentChecked}
+                    onChange={(e) => {
+                      setConsentChecked(e.target.checked);
+                      if (consentError) setConsentError('');
+                    }}
+                    className="mt-0.5 w-4 h-4 accent-[#006879] shrink-0"
+                  />
+                  <span className="text-xs text-[#3d494c] leading-relaxed">
+                    {t('whatsapp.consent_label')}
+                  </span>
+                </label>
+                {consentError && (
+                  <p className="text-xs text-[#93000a] mt-1 font-semibold">{consentError}</p>
+                )}
               </div>
 
               <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
                   onClick={handleClose}
-                  className="w-1/3 bg-[#fff1e5] hover:bg-[#ffe4c6] text-[#783d01] font-display font-semibold py-3 rounded-full transition-all cursor-pointer text-xs"
+                  className="min-h-[46px] px-4 py-2.5 rounded-full bg-[#fff1e5] hover:bg-[#ffe4c6] text-[#783d01] font-display font-semibold text-xs sm:text-sm transition-all cursor-pointer"
                 >
-                  Cancel
+                  {t('whatsapp.cancel_btn')}
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="w-2/3 bg-[#006879] hover:bg-[#004e5c] text-white font-display font-semibold py-3 rounded-full shadow-md shadow-[#006879]/20 transition-all cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[46px] bg-[#1F7A5A] hover:bg-[#165c43] text-white font-display font-semibold py-2.5 px-5 rounded-full shadow-md transition-all cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-1.5"
                 >
-                  {isSubmitting ? (
-                    <span className="inline-block animate-spin">⏳</span>
-                  ) : (
-                    <>
-                      <span>Verify Number</span>
-                      <span className="material-symbols-outlined text-base">arrow_forward</span>
-                    </>
-                  )}
+                  <span className="material-symbols-outlined text-base">send</span>
+                  <span>{t('whatsapp.send_btn')}</span>
                 </button>
               </div>
             </form>
           </div>
         )}
 
-        {/* STEP 2: OTP Verification */}
-        {step === 'otp' && (
-          <div className="space-y-4 animate-fadeIn">
-            <div className="w-14 h-14 rounded-2xl bg-[#abedff]/40 text-[#004e5c] flex items-center justify-center mx-auto shadow-sm">
-              <span className="material-symbols-outlined text-3xl">sms</span>
+        {step === 'sent' && (
+          <div className="space-y-4 text-center animate-fadeIn">
+            <div className="w-16 h-16 rounded-full bg-[#7DC7AB]/25 text-[#003927] flex items-center justify-center mx-auto">
+              <span className="material-symbols-outlined text-4xl">verified</span>
             </div>
 
             <div>
-              <h3 className="font-display font-bold text-xl sm:text-2xl text-[#1b1c1c]">
-                Verify Your Number
+              <h3 className="font-display font-bold text-xl text-[#1b1c1c]">
+                {t('whatsapp.success_title')}
               </h3>
-              <p className="text-xs sm:text-sm text-[#3d494c] mt-1 leading-relaxed">
-                Enter the 4-digit code sent to <strong>+91 {phoneNumber}</strong>
+              <p className="text-xs sm:text-sm text-[#3d494c] mt-1.5 leading-relaxed">
+                {t('whatsapp.success_body', { phone: phoneNumber })}
               </p>
             </div>
 
-            {/* Prototype helper badge */}
-            <div className="bg-[#b1f0d2]/40 border border-[#69a58a]/40 rounded-xl p-2.5 text-xs text-[#003927] flex items-center justify-between">
-              <span>Demo OTP Code: <strong>4829</strong></span>
+            <div className="bg-[#fffaf5] border border-[#f2dfd0] rounded-2xl p-3.5 text-left text-xs text-[#3d494c] whitespace-pre-line font-sans leading-relaxed">
+              {buildPrivacySafeSummary()}
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-1">
               <button
                 type="button"
-                onClick={() => setOtp('4829')}
-                className="text-[11px] font-bold underline cursor-pointer text-[#004e5c]"
+                onClick={handleCopySummary}
+                className="w-full min-h-[46px] bg-[#006879] hover:bg-[#004e5c] text-white font-display font-semibold py-2.5 px-5 rounded-full transition-all cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-2"
               >
-                Auto-fill
+                <span className="material-symbols-outlined text-base">
+                  {copiedSummary ? 'check' : 'content_copy'}
+                </span>
+                <span>
+                  {copiedSummary
+                    ? t('whatsapp.copied_summary')
+                    : t('whatsapp.copy_summary_btn')}
+                </span>
               </button>
-            </div>
 
-            <form onSubmit={handleOtpSubmit} className="space-y-4 pt-1">
-              <div>
-                <input
-                  type="text"
-                  value={otp}
-                  onChange={(e) => {
-                    setOtp(e.target.value.replace(/\D/g, '').slice(0, 4));
-                    if (otpError) setOtpError('');
-                  }}
-                  placeholder="• • • •"
-                  maxLength={4}
-                  autoFocus
-                  required
-                  className="w-44 mx-auto text-center tracking-[0.6em] font-mono text-2xl font-bold rounded-2xl border-2 border-[#006879] bg-[#fff8f4] py-3 text-[#1b1c1c] focus:bg-white outline-none"
-                />
-                {otpError && (
-                  <p className="text-xs text-[#ba1a1a] mt-1 font-medium">{otpError}</p>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="w-full min-h-[44px] bg-white hover:bg-[#fff8f4] text-[#006879] border border-[#006879]/40 font-display font-semibold py-2.5 px-5 rounded-full transition-all cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-2"
+              >
+                <span className="material-symbols-outlined text-base">print</span>
+                <span>{t('whatsapp.download_pdf_btn')}</span>
+              </button>
 
-              <div className="flex gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setStep('phone')}
-                  className="w-1/3 bg-[#fff1e5] hover:bg-[#ffe4c6] text-[#783d01] font-display font-semibold py-3 rounded-full transition-all cursor-pointer text-xs"
-                >
-                  Change No.
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-2/3 bg-[#2d6952] hover:bg-[#003927] text-white font-display font-semibold py-3 rounded-full shadow-md shadow-[#2d6952]/20 transition-all cursor-pointer text-xs sm:text-sm flex items-center justify-center gap-1.5"
-                >
-                  {isSubmitting ? (
-                    <span className="inline-block animate-spin">⏳</span>
-                  ) : (
-                    <>
-                      <span>Confirm &amp; Verify</span>
-                      <span className="material-symbols-outlined text-base">check</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
-
-        {/* STEP 3: Verified Success Confirmation */}
-        {step === 'success' && (
-          <div className="space-y-4 animate-fadeIn">
-            <div className="w-16 h-16 rounded-full bg-[#b1f0d2] text-[#003927] flex items-center justify-center mx-auto shadow-md">
-              <span className="material-symbols-outlined text-4xl font-bold">verified</span>
-            </div>
-
-            <div>
-              <h3 className="font-display font-bold text-xl sm:text-2xl text-[#1b1c1c]">
-                WhatsApp Number Verified!
-              </h3>
-              <p className="text-xs sm:text-sm text-[#3d494c] mt-2 leading-relaxed">
-                Your WhatsApp number has been verified. Your report will be sent to{' '}
-                <strong className="text-[#006879]">+91 {phoneNumber}</strong> after professional review.
-              </p>
-            </div>
-
-            <div className="bg-[#fff8f4] border border-[#f9dec0] rounded-2xl p-3.5 text-xs text-[#3d494c]">
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-[#6d797d]">Profile Reference ID:</span>
-                <span className="font-mono font-bold text-[#006879]">{anonymousId}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-[#6d797d]">Expected Delivery:</span>
-                <span className="font-bold text-[#2d6952]">Within 24–48 Hours</span>
-              </div>
-            </div>
-
-            <div className="pt-2">
               <button
                 type="button"
                 onClick={handleClose}
-                className="w-full bg-[#006879] hover:bg-[#004e5c] text-white font-display font-semibold py-3.5 rounded-full shadow-md shadow-[#006879]/20 transition-all cursor-pointer text-sm"
+                className="text-xs font-semibold text-[#556063] hover:text-[#006879] py-2 cursor-pointer"
               >
-                Done
+                {t('whatsapp.done_btn')}
               </button>
             </div>
           </div>

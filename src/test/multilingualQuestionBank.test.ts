@@ -110,20 +110,20 @@ testResults.push({
 // -----------------------------------------------------------------------------
 // Test 3: Missing translations triggering the correct fallback
 // -----------------------------------------------------------------------------
-// SCH-COM-001 does not have a Telugu translation in the current batch
+// SCH-COM-001 does not have a Kannada translation in the current batch (Telugu now has 401/401)
 const sampleCanonicalQ = findQuestionById('SCH-COM-001')!;
-const teluguResult = getEffectiveQuestion(sampleCanonicalQ, 'te', 84);
+const kannadaResult = getEffectiveQuestion(sampleCanonicalQ, 'kn', 84);
 const test3Passed =
-  teluguResult.isTranslationFallback === true &&
-  teluguResult.title === sampleCanonicalQ.title &&
-  teluguResult.options[0].label === sampleCanonicalQ.options[0].label &&
-  teluguResult.reviewStatus === 'pending_clinical_review';
+  kannadaResult.isTranslationFallback === true &&
+  kannadaResult.title === sampleCanonicalQ.title &&
+  kannadaResult.options[0].label === sampleCanonicalQ.options[0].label &&
+  kannadaResult.reviewStatus === 'pending_clinical_review';
 
 testResults.push({
   id: 'Test-3-Missing-Translation-Fallback',
   name: 'Missing translations trigger canonical English fallback with isTranslationFallback: true',
   passed: test3Passed,
-  details: `Fallback triggered: ${teluguResult.isTranslationFallback}, Title matches English: "${teluguResult.title.slice(0, 30)}..."`,
+  details: `Fallback triggered for kn: ${kannadaResult.isTranslationFallback}, Title matches English: "${kannadaResult.title.slice(0, 30)}..."`,
 });
 
 // -----------------------------------------------------------------------------
@@ -237,6 +237,7 @@ const allLanguagesAccountedInManifest = SUPPORTED_LANGUAGES.every((l) =>
 );
 
 const englishReport = manifest.coverageByLanguage.en;
+const teluguReport = manifest.coverageByLanguage.te;
 const hindiReport = manifest.coverageByLanguage.hi;
 const urduReport = manifest.coverageByLanguage.ur;
 
@@ -246,6 +247,9 @@ const test7Passed =
   englishReport.translatedQuestionsCount === 401 &&
   englishReport.coveragePercentage === 100 &&
   englishReport.reviewStatus === 'canonical_english_baseline' &&
+  teluguReport.translatedQuestionsCount === 401 &&
+  teluguReport.coveragePercentage === 100 &&
+  teluguReport.reviewStatus === 'pending_clinical_review' &&
   hindiReport.translatedQuestionsCount > 0 &&
   hindiReport.reviewStatus === 'pending_clinical_review' &&
   urduReport.translatedQuestionsCount > 0 &&
@@ -255,7 +259,7 @@ testResults.push({
   id: 'Test-7-Coverage-Manifest-Separation',
   name: 'Translation coverage manifest accurately reports question counts separately from clinical review status',
   passed: test7Passed,
-  details: `Canonical: ${manifest.totalCanonicalQuestions}q | EN: ${englishReport.translatedQuestionsCount}q (100%, ${englishReport.reviewStatus}) | HI: ${hindiReport.translatedQuestionsCount}q (${hindiReport.coveragePercentage}%, ${hindiReport.reviewStatus}) | UR: ${urduReport.translatedQuestionsCount}q (${urduReport.coveragePercentage}%, ${urduReport.reviewStatus})`,
+  details: `Canonical: ${manifest.totalCanonicalQuestions}q | EN: ${englishReport.translatedQuestionsCount}q (100%) | TE: ${teluguReport.translatedQuestionsCount}q (${teluguReport.coveragePercentage}%, ${teluguReport.reviewStatus}) | HI: ${hindiReport.translatedQuestionsCount}q (${hindiReport.coveragePercentage}%) | UR: ${urduReport.translatedQuestionsCount}q (${urduReport.coveragePercentage}%)`,
 });
 
 // -----------------------------------------------------------------------------

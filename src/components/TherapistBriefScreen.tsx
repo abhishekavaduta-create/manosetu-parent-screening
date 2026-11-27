@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ObservationState } from '../types';
-import { getDomainById, getEligibleQuestionsForDomain, UNIVERSAL_SAFETY_QUESTION } from '../data/domains';
+import { getDomainById, getEligibleQuestionsForDomain } from '../data/domains';
 import { calculateDevelopmentalAge } from '../utils/formatters';
+import { calculateScreeningScoringResult } from '../utils/scoringEngine';
 
 interface TherapistBriefScreenProps {
   observationState: ObservationState;
@@ -31,6 +32,11 @@ export const TherapistBriefScreen: React.FC<TherapistBriefScreenProps> = ({
     championDetails.prematurity,
     championDetails.weeksEarly ?? 4,
     championDetails.screeningDate
+  );
+
+  const scoringResult = useMemo(
+    () => observationState.scoringResult || calculateScreeningScoringResult(observationState),
+    [observationState]
   );
 
   const formatAnswer = (q: any, val: any) => {
@@ -105,13 +111,13 @@ export const TherapistBriefScreen: React.FC<TherapistBriefScreenProps> = ({
       </div>
 
       {/* Clinical Disclaimer Notice */}
-      <div className="bg-[#fff1e5] p-4 rounded-xl border border-[#f9dec0] mb-6 flex items-start gap-3 text-xs sm:text-sm text-[#783d01]">
+      <div className="bg-[#fff1e5] p-4 rounded-xl border border-[#FCCD9C] mb-6 flex items-start gap-3 text-xs sm:text-sm text-[#783d01]">
         <span className="material-symbols-outlined text-[#8e4e14] text-xl shrink-0 mt-0.5">
           clinical_notes
         </span>
         <div>
           <strong className="font-bold">Therapist Orientation Notice: </strong>
-          This document compiles structured parent-reported observations collected via ManoSetu. No automated clinical scoring, algorithmic risk categorization, or automated diagnoses have been applied. It serves as an unweighted observational brief for licensed multidisciplinary professionals (developmental pediatricians, SLPs, OTs, child psychologists).
+          This document compiles structured parent-reported observations and answer-level 0–100 response scores collected via ManoSetu. No automated clinical diagnoses, severity bands, or unapproved composite clinical cutoffs have been applied. It serves as a structured observational brief for licensed multidisciplinary professionals (developmental pediatricians, SLPs, OTs, child psychologists).
         </div>
       </div>
 
@@ -212,6 +218,69 @@ export const TherapistBriefScreen: React.FC<TherapistBriefScreenProps> = ({
         </p>
       </section>
 
+      {/* Authorized Clinical & CDC Scoring Summary (0–100 Answer-Level Engine) */}
+      <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#1DB2C7]/40 mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-[#FCCD9C]/60">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#1DB2C7]">analytics</span>
+            <h2 className="font-display font-bold text-base sm:text-lg text-[#006879]">
+              Authorized Answer-Level Scoring Summary (0–100 Engine)
+            </h2>
+          </div>
+          <span className="text-[11px] font-bold text-[#006879] bg-[#1DB2C7]/12 px-2.5 py-1 rounded-full">
+            Engine v{scoringResult.engineVersion} • {scoringResult.totalQuestionsAnswered} Scored
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
+          {scoringResult.safetyGateScore && (
+            <div className="p-3.5 rounded-xl bg-[#fff8f4] border border-[#FCCD9C]">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-xs font-bold text-[#783d01]">Universal Safety Gate</span>
+                <span className="text-xs font-extrabold text-[#006879]">
+                  {scoringResult.safetyGateScore.score} / {scoringResult.safetyGateScore.maxScore}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-[#FFF1E5] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#F39157] rounded-full"
+                  style={{ width: `${scoringResult.safetyGateScore.score}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {scoringResult.domainSummaries.map((ds) => (
+            <div
+              key={ds.domainId}
+              className="p-3.5 rounded-xl bg-[#fff8f4] border border-[#FCCD9C]/80"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span className="text-xs font-bold text-[#1b1c1c] truncate" title={ds.domainTitle}>
+                  {ds.domainTitle}
+                </span>
+                <span className="text-xs font-extrabold text-[#006879] shrink-0">
+                  {ds.averageScore !== null ? `${ds.averageScore} / 100` : '—'}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-[#FFF1E5] rounded-full overflow-hidden mb-1">
+                <div
+                  className="h-full bg-gradient-to-r from-[#1DB2C7] to-[#7DC7AB] rounded-full"
+                  style={{ width: `${ds.averageScore ?? 0}%` }}
+                />
+              </div>
+              <span className="text-[10px] text-[#6d797d]">
+                {ds.answeredCount} of {ds.totalEligibleQuestions} items scored
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-[11px] text-[#783d01] bg-[#fff1e5] px-3.5 py-2.5 rounded-xl border border-[#FCCD9C]">
+          <strong>Clinical Governance:</strong> Overall cross-domain composite scoring and clinical cutoff bands are intentionally marked <em>Pending Clinical Approval</em> (<code>overallScore: null</code>) until formally ratified by the clinical advisory board.
+        </p>
+      </section>
+
       {/* Structured Domain Observation Matrix (Only Parent-Selected Domains & Age-Eligible) */}
       <section className="space-y-6 mb-8">
         <div className="flex items-center justify-between">
@@ -293,11 +362,18 @@ export const TherapistBriefScreen: React.FC<TherapistBriefScreenProps> = ({
                             }`}>
                               {ansFormatted}
                             </span>
-                            {q.clinicalApprovalStatus && (
-                              <span className="text-[10px] text-[#003927] bg-[#b1f0d2] px-2 py-0.5 rounded-full inline-block mt-1 font-semibold">
-                                {q.clinicalApprovalStatus === 'approved' ? 'Validated' : 'Pending Review'}
-                              </span>
-                            )}
+                            <div className="flex flex-wrap sm:justify-end items-center gap-1.5 mt-1">
+                              {scoringResult.answerScores[q.id] && (
+                                <span className="text-[10px] text-[#006879] bg-[#1DB2C7]/15 border border-[#1DB2C7]/30 px-2 py-0.5 rounded-full font-bold">
+                                  Score: {scoringResult.answerScores[q.id].score} / {scoringResult.answerScores[q.id].maxScore}
+                                </span>
+                              )}
+                              {q.clinicalApprovalStatus && (
+                                <span className="text-[10px] text-[#003927] bg-[#b1f0d2] px-2 py-0.5 rounded-full inline-block font-semibold">
+                                  {q.clinicalApprovalStatus === 'approved' ? 'Validated' : 'Pending Review'}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
 

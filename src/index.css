@@ -1,11 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Nunito', 'Noto Sans Telugu', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Nunito', 'Noto Sans Telugu', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 
+  /* ManoSetu Brand Palette */
+  --color-brand-primary: #1DB2C7;
+  --color-brand-secondary: #7DC7AB;
+  --color-brand-supporting: #FCCD9C;
+  --color-brand-accent: #F39157;
+
+  /* Accessible High-Contrast Derived Tokens (WCAG AA) */
   --color-primary: #006879;
-  --color-primary-container: #20a7c1;
+  --color-primary-container: #1DB2C7;
   --color-on-primary: #ffffff;
   --color-on-primary-container: #003741;
   --color-primary-fixed: #abedff;
@@ -14,14 +21,14 @@
   --color-on-primary-fixed-variant: #004e5c;
 
   --color-secondary: #8e4e14;
-  --color-secondary-container: #ffab69;
+  --color-secondary-container: #F39157;
   --color-on-secondary: #ffffff;
   --color-on-secondary-container: #783d01;
-  --color-secondary-fixed: #ffdcc4;
+  --color-secondary-fixed: #FCCD9C;
   --color-secondary-fixed-dim: #ffb780;
 
   --color-tertiary: #2d6952;
-  --color-tertiary-container: #69a58a;
+  --color-tertiary-container: #7DC7AB;
   --color-on-tertiary: #ffffff;
   --color-on-tertiary-container: #003927;
   --color-tertiary-fixed: #b1f0d2;
@@ -48,13 +55,20 @@
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Nunito', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
   background-color: var(--color-background);
   color: var(--color-on-background);
 }
 
 h1, h2, h3, h4, h5, h6, .font-display {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Nunito', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
+}
+
+[lang="te"] body,
+[lang="te"] .font-display,
+[lang="te"] .font-sans {
+  font-family: 'Noto Sans Telugu', 'Nunito', system-ui, sans-serif;
+  line-height: 1.65;
 }
 
 .material-symbols-outlined {
@@ -66,6 +80,36 @@ h1, h2, h3, h4, h5, h6, .font-display {
 }
 
 /* Custom smooth transitions and animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.28s ease-out both;
+}
+
+@keyframes questionSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-question-in {
+  animation: questionSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes confettiFall {
   0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
   100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
@@ -112,6 +156,55 @@ h1, h2, h3, h4, h5, h6, .font-display {
   }
 }
 
+/* End-of-screening ManoSetu 4-piece puzzle assembly animation */
+@keyframes puzzlePieceTL {
+  0%   { transform: translate(-22px, -22px) rotate(-14deg) scale(0.9); opacity: 0.72; }
+  45%  { transform: translate(-3px, -3px) rotate(-2deg) scale(1); opacity: 1; }
+  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
+  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(-22px, -22px) rotate(-14deg) scale(0.9); opacity: 0.72; }
+}
+
+@keyframes puzzlePieceTR {
+  0%   { transform: translate(22px, -22px) rotate(14deg) scale(0.9); opacity: 0.72; }
+  45%  { transform: translate(3px, -3px) rotate(2deg) scale(1); opacity: 1; }
+  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
+  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(22px, -22px) rotate(14deg) scale(0.9); opacity: 0.72; }
+}
+
+@keyframes puzzlePieceBL {
+  0%   { transform: translate(-22px, 22px) rotate(12deg) scale(0.9); opacity: 0.72; }
+  45%  { transform: translate(-3px, 3px) rotate(2deg) scale(1); opacity: 1; }
+  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
+  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(-22px, 22px) rotate(12deg) scale(0.9); opacity: 0.72; }
+}
+
+@keyframes puzzlePieceBR {
+  0%   { transform: translate(22px, 22px) rotate(-12deg) scale(0.9); opacity: 0.72; }
+  45%  { transform: translate(3px, 3px) rotate(-2deg) scale(1); opacity: 1; }
+  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
+  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translate(22px, 22px) rotate(-12deg) scale(0.9); opacity: 0.72; }
+}
+
+.animate-puzzle-tl {
+  animation: puzzlePieceTL 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-puzzle-tr {
+  animation: puzzlePieceTR 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-puzzle-bl {
+  animation: puzzlePieceBL 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-puzzle-br {
+  animation: puzzlePieceBR 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
 .animate-puzzle-float-1 {
   animation: puzzleFloatSlow 14s ease-in-out infinite;
 }
@@ -142,7 +235,12 @@ h1, h2, h3, h4, h5, h6, .font-display {
   .animate-puzzle-float-2,
   .animate-puzzle-drift,
   .animate-pulse-glow,
+  .animate-puzzle-tl,
+  .animate-puzzle-tr,
+  .animate-puzzle-bl,
+  .animate-puzzle-br,
   .animate-fadeIn,
+  .animate-question-in,
   .confetti-piece {
     animation: none !important;
     transform: none !important;

@@ -5,6 +5,8 @@
  * Update these constants when deploying to different environments.
  */
 
+import { MANOSETU_LOGO_DATA_URI } from '../assets/manosetuLogo';
+
 // Production Google Play Store App URL for ManoSetu Parent App
 export const MANOSETU_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=org.manosetu.parent';
@@ -18,8 +20,7 @@ export const APP_CONFIG = {
   brandColorAccentOrange: '#FFAB69',
   brandColorWarmSand: '#FFF8F4',
   brandColorPeachTint: '#FFF1E5',
-  logoUrl:
-    'https://lh3.googleusercontent.com/aida-public/AB6AXuBhpmdfcJBOR_vET17B86Y43lUIrHRPMxtT7GIGhBI9_gqyJot1pQl9txC8geSOs9yyI6HyMZRob5oPU0Zp_TFapKK4baY1U1gs550kCz063M7LA-i70YRYf79QDcqFmspnKCyhZkDsmmVkfuxU1QfDqbpSEOsj6BhdkHxwtpb0ynhE5miItojvMZXAmQmvN-NDrCGZcs47-iQPe0kTdg_RzymByLYP0QA__HcRiqZekylu8Jx7jOz4t2ENRgvW6Mc1',
+  logoUrl: MANOSETU_LOGO_DATA_URI,
   supportEmail: 'care@manosetu.org',
   websiteUrl: 'https://manosetu.org',
   turnaroundTimeHours: '24–48',

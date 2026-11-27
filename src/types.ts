@@ -32,6 +32,12 @@ export interface ChampionDetails {
   parentMode?: 'anonymous' | 'verified';
   parentName?: string;
   parentPhone?: string;
+  phoneVerified?: boolean;
+  phoneMasked?: string;
+  phoneHash?: string;
+  phoneConsentGranted?: boolean;
+  phoneConsentTimestamp?: string;
+  phoneVerificationMode?: 'live_sms' | 'preview_not_configured';
   whatsAppNumber?: string;
   whatsAppVerified?: boolean;
 }
@@ -155,7 +161,84 @@ export interface CdcReferralSlip {
   bookingStatus: 'draft' | 'consent_granted' | 'requested' | 'confirmed';
 }
 
+export interface OptionScoreDefinition {
+  optionValue: string;
+  optionIndex: number;
+  score: number;
+  maxScore: number;
+  ascendingRank: number;
+}
+
+export interface QuestionScoringConfig {
+  questionId: string;
+  domainId?: DomainId;
+  ageGroupId?: AgeGroupId | 'universal';
+  optionCount: number;
+  scale: number[];
+  optionsByValue: Record<string, OptionScoreDefinition>;
+  optionsOrderedAscending: OptionScoreDefinition[];
+}
+
+export interface AnswerScoreRecord {
+  questionId: string;
+  domainId?: DomainId;
+  selectedOptionValue: string;
+  score: number;
+  maxScore: number;
+  optionCount: number;
+  scoredAt: string;
+}
+
+export interface DomainScoreSummary {
+  domainId: DomainId;
+  domainTitle: string;
+  answeredCount: number;
+  totalEligibleQuestions: number;
+  totalScore: number;
+  maxPossibleScore: number;
+  averageScore: number | null;
+  itemScores: AnswerScoreRecord[];
+}
+
+export interface ScreeningScoringResult {
+  engineVersion: string;
+  calculatedAt: string;
+  ageGroupId: AgeGroupId | null;
+  totalQuestionsAnswered: number;
+  totalEligibleQuestions: number;
+  safetyGateScore: AnswerScoreRecord | null;
+  answerScores: Record<string, AnswerScoreRecord>;
+  domainSummaries: DomainScoreSummary[];
+  /**
+   * Overall cross-domain aggregated score is intentionally left null until
+   * formally defined and approved by clinical governance.
+   */
+  overallScore: number | null;
+  overallAggregationStatus: 'pending_clinical_approval';
+  clinicalGovernanceNotices: string[];
+}
+
+export interface StoredGeneratedReport {
+  summaryScore: number | null;
+  summaryExplanation: string;
+  generatedAt: string;
+  language: string;
+  isAiGenerated: boolean;
+}
+
 export interface ObservationState {
+  /** Unique ID per single-area screening session (e.g. MS-SCR-XXXXX) */
+  screeningId?: string;
+  /** Parent / device account identifier preserved across multiple separate screenings */
+  parentId?: string;
+  /** Primary single developmental area selected for this screening session */
+  selectedDomainId?: DomainId;
+  /** Language active when the parent completed this screening */
+  language?: string;
+  /** Indicates whether the parent used voice-to-text transcription for Question 11 (raw audio is never stored) */
+  voiceInputUsed?: boolean;
+  /** Stored snapshot of the generated parent report summary */
+  generatedReport?: StoredGeneratedReport;
   questionBankVersion?: string;
   questionBankId?: string;
   ageGroupId?: AgeGroupId;
@@ -167,6 +250,12 @@ export interface ObservationState {
   parentSelectedConcerns?: string[];
   adaptiveBranchStates?: Partial<Record<DomainId, DomainAdaptiveBranchState>>;
   domainAnswers: Record<string, string | string[]>;
+  /**
+   * Language-independent answer-level 0–100 score records stored separately
+   * from raw selected answer IDs to maintain strict separation & backward compatibility.
+   */
+  answerScores?: Record<string, AnswerScoreRecord>;
+  scoringResult?: ScreeningScoringResult;
   conditionalAnswers: Record<string, string | string[]>;
   oneImportantQuestion: string;
   isSubmitted: boolean;
@@ -185,10 +274,12 @@ export type AppScreen =
   | 'important_question'
   | 'review'
   | 'champion_profile'
+  | 'processing_report'
   | 'final_confirmation'
   | 'parent_summary'
   | 'previous_assessments'
   | 'therapist_process'
   | 'therapist_brief';
+
 
 
