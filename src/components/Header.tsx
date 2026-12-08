@@ -58,38 +58,47 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="w-full top-0 sticky bg-[#fff8f4]/95 backdrop-blur-md shadow-xs border-b border-[#f2dfd0] z-50 transition-all">
-      <div className="flex justify-between items-center px-4 sm:px-6 h-16 max-w-6xl mx-auto">
+      <div className="flex justify-between items-center px-2.5 sm:px-6 h-16 max-w-6xl mx-auto gap-1.5 sm:gap-3">
         {/* Left: Back arrow (when inside flow) + ManoSetu Brand Logo */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0 flex-1">
           {onBack && isTransactional && (
             <button
               type="button"
               onClick={onBack}
               aria-label={t('btn.back')}
-              className="min-w-[44px] min-h-[44px] -ml-2 rounded-full text-[#006879] hover:bg-[#fff1e5] active:scale-95 transition-all flex items-center justify-center cursor-pointer shrink-0"
+              className="ms-btn-icon min-w-[36px] min-h-[36px] sm:min-w-[44px] sm:min-h-[44px] -ml-1 sm:-ml-2 rounded-full text-[#006879] hover:bg-[#fff1e5] flex items-center justify-center cursor-pointer shrink-0"
             >
-              <span className="material-symbols-outlined text-2xl">arrow_back</span>
+              <span className="material-symbols-outlined text-xl sm:text-2xl">arrow_back</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={() => onNavigate('welcome')}
-            className="flex items-center gap-2.5 cursor-pointer group text-left shrink-0"
+            data-testid="nav-brand-identity"
+            className="flex items-center gap-1.5 sm:gap-2.5 cursor-pointer group text-left min-w-0 overflow-hidden"
           >
             <img
               src={MANOSETU_LOGO_DATA_URI}
               alt="ManoSetu Logo"
-              className="h-8 sm:h-9 object-contain"
+              className="h-7 sm:h-9 w-auto object-contain shrink-0"
             />
-            <span className="font-display font-bold text-xl sm:text-2xl text-[#006879] tracking-tight leading-none whitespace-nowrap">
-              {t('app.brand')}
+            <span className="flex flex-col justify-center min-w-0 overflow-hidden">
+              <span className="font-display font-extrabold text-[15px] sm:text-[21px] text-[#006879] tracking-tight leading-tight truncate">
+                {t('app.brand')}
+              </span>
+              <span
+                data-testid="nav-brand-descriptor"
+                className="font-display font-semibold text-[10px] sm:text-xs text-[#4e5b5e] tracking-tight leading-tight truncate"
+              >
+                {t('app.nav_descriptor')}
+              </span>
             </span>
           </button>
         </div>
 
         {/* Center: Clean Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+        <nav className="hidden md:flex items-center gap-6 text-sm font-medium shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('welcome')}
@@ -145,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
         </nav>
 
         {/* Right: Language Selector & Utility Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Multilingual Language Selector */}
           <div className="relative" ref={languageMenuRef}>
             <button
@@ -154,12 +163,12 @@ export const Header: React.FC<HeaderProps> = ({
               aria-expanded={isLanguageOpen}
               aria-haspopup="listbox"
               aria-label={`${t('lang.select')}: ${currentLanguage.nativeName}`}
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-white hover:bg-[#fff1e5] text-[#006879] border border-[#FCCD9C] transition-all cursor-pointer whitespace-nowrap"
+              className="ms-btn-secondary inline-flex items-center gap-1 sm:gap-1.5 min-h-[36px] sm:min-h-[40px] px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-sm font-semibold bg-white hover:bg-[#fff1e5] text-[#006879] border border-[#FCCD9C] cursor-pointer whitespace-nowrap"
             >
-              <span className="material-symbols-outlined text-base text-[#1DB2C7]">translate</span>
+              <span className="material-symbols-outlined text-[15px] sm:text-base text-[#1DB2C7]">translate</span>
               <span>{currentLanguage.nativeName}</span>
               <span
-                className={`material-symbols-outlined text-base transition-transform duration-200 ${
+                className={`material-symbols-outlined text-[15px] sm:text-base transition-transform duration-200 ${
                   isLanguageOpen ? 'rotate-180' : ''
                 }`}
               >
@@ -171,7 +180,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div
                 role="listbox"
                 aria-label={t('lang.select_language')}
-                className={`absolute top-full mt-2 w-64 bg-white backdrop-blur-md rounded-2xl shadow-xl border border-[#f2dfd0] py-2 z-50 ${
+                className={`animate-fadeIn absolute top-full mt-2 w-64 bg-white backdrop-blur-md rounded-2xl shadow-xl border border-[#f2dfd0] py-2 z-50 ${
                   direction === 'rtl' ? 'left-0' : 'right-0'
                 }`}
               >
@@ -248,11 +257,11 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onReset}
-              className="min-w-[40px] min-h-[40px] rounded-full text-[#556063] hover:text-[#006879] hover:bg-[#fff1e5] flex items-center justify-center transition-colors cursor-pointer"
+              className="ms-btn-icon min-w-[36px] min-h-[36px] sm:min-w-[40px] sm:min-h-[40px] rounded-full text-[#556063] hover:text-[#006879] hover:bg-[#fff1e5] flex items-center justify-center cursor-pointer shrink-0"
               title={t('nav.reset')}
               aria-label={t('nav.reset')}
             >
-              <span className="material-symbols-outlined text-xl">restart_alt</span>
+              <span className="material-symbols-outlined text-lg sm:text-xl">restart_alt</span>
             </button>
           )}
         </div>

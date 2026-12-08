@@ -79,11 +79,11 @@ h1, h2, h3, h4, h5, h6, .font-display {
   font-variation-settings: 'FILL' 1;
 }
 
-/* Custom smooth transitions and animations */
+/* Custom smooth transitions and animations (150–320ms, GPU transform + opacity only) */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -92,22 +92,146 @@ h1, h2, h3, h4, h5, h6, .font-display {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.28s ease-out both;
+  animation: fadeIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-screen-enter {
+  animation: screenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes questionSlideIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.99);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .animate-question-in {
-  animation: questionSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: questionSlideIn 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Progressive scroll-triggered section reveal (triggers once via IntersectionObserver) */
+.ms-reveal {
+  transition:
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.ms-reveal-pending {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.ms-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Consistent, accessible button & card interaction utilities */
+.ms-btn-primary {
+  transition:
+    background-color 180ms ease,
+    box-shadow 200ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.ms-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -6px rgba(0, 104, 121, 0.34);
+}
+
+.ms-btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.ms-btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff8f4, 0 0 0 4px #1DB2C7;
+}
+
+.ms-btn-secondary {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ms-btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px -6px rgba(0, 104, 121, 0.16);
+}
+
+.ms-btn-secondary:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.ms-btn-secondary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff8f4, 0 0 0 4px #1DB2C7;
+}
+
+.ms-btn-icon {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    transform 150ms ease;
+}
+
+.ms-btn-icon:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.ms-btn-icon:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.ms-btn-icon:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff8f4, 0 0 0 4px #1DB2C7;
+}
+
+.ms-card-subtle {
+  transition:
+    border-color 180ms ease,
+    box-shadow 220ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ms-card-subtle:hover {
+  box-shadow: 0 8px 24px -10px rgba(29, 178, 199, 0.14);
+}
+
+/* Ensure all interactive controls have visible keyboard focus */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #1DB2C7;
+  outline-offset: 2px;
+}
+
+.ms-btn-primary:focus-visible,
+.ms-btn-secondary:focus-visible,
+.ms-btn-icon:focus-visible {
+  outline: none;
 }
 
 @keyframes confettiFall {
@@ -156,53 +280,14 @@ h1, h2, h3, h4, h5, h6, .font-display {
   }
 }
 
-/* End-of-screening ManoSetu 4-piece puzzle assembly animation */
-@keyframes puzzlePieceTL {
-  0%   { transform: translate(-22px, -22px) rotate(-14deg) scale(0.9); opacity: 0.72; }
-  45%  { transform: translate(-3px, -3px) rotate(-2deg) scale(1); opacity: 1; }
-  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
-  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
-  100% { transform: translate(-22px, -22px) rotate(-14deg) scale(0.9); opacity: 0.72; }
+/* Scroll wheel helper: hide native scrollbars cleanly inside ScrollDatePicker */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
-@keyframes puzzlePieceTR {
-  0%   { transform: translate(22px, -22px) rotate(14deg) scale(0.9); opacity: 0.72; }
-  45%  { transform: translate(3px, -3px) rotate(2deg) scale(1); opacity: 1; }
-  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
-  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
-  100% { transform: translate(22px, -22px) rotate(14deg) scale(0.9); opacity: 0.72; }
-}
-
-@keyframes puzzlePieceBL {
-  0%   { transform: translate(-22px, 22px) rotate(12deg) scale(0.9); opacity: 0.72; }
-  45%  { transform: translate(-3px, 3px) rotate(2deg) scale(1); opacity: 1; }
-  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
-  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
-  100% { transform: translate(-22px, 22px) rotate(12deg) scale(0.9); opacity: 0.72; }
-}
-
-@keyframes puzzlePieceBR {
-  0%   { transform: translate(22px, 22px) rotate(-12deg) scale(0.9); opacity: 0.72; }
-  45%  { transform: translate(3px, 3px) rotate(-2deg) scale(1); opacity: 1; }
-  65%  { transform: translate(0px, 0px) rotate(0deg) scale(1.03); opacity: 1; }
-  85%  { transform: translate(0px, 0px) rotate(0deg) scale(1); opacity: 1; }
-  100% { transform: translate(22px, 22px) rotate(-12deg) scale(0.9); opacity: 0.72; }
-}
-
-.animate-puzzle-tl {
-  animation: puzzlePieceTL 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.animate-puzzle-tr {
-  animation: puzzlePieceTR 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.animate-puzzle-bl {
-  animation: puzzlePieceBL 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.animate-puzzle-br {
-  animation: puzzlePieceBR 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 .animate-puzzle-float-1 {
@@ -221,6 +306,18 @@ h1, h2, h3, h4, h5, h6, .font-display {
   animation: pulseGlow 4s ease-in-out infinite;
 }
 
+/* Print safety: never leave scroll-reveal sections hidden when printing */
+@media print {
+  .ms-reveal,
+  .ms-reveal-pending,
+  .ms-reveal-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 /* Accessible reduced motion override */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -231,18 +328,28 @@ h1, h2, h3, h4, h5, h6, .font-display {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .ms-reveal,
+  .ms-reveal-pending,
+  .ms-reveal-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .ms-btn-primary:hover:not(:disabled),
+  .ms-btn-secondary:hover:not(:disabled),
+  .ms-btn-icon:hover:not(:disabled) {
+    transform: none !important;
+  }
   .animate-puzzle-float-1,
   .animate-puzzle-float-2,
   .animate-puzzle-drift,
   .animate-pulse-glow,
-  .animate-puzzle-tl,
-  .animate-puzzle-tr,
-  .animate-puzzle-bl,
-  .animate-puzzle-br,
   .animate-fadeIn,
+  .animate-screen-enter,
   .animate-question-in,
   .confetti-piece {
     animation: none !important;
     transform: none !important;
+    opacity: 1 !important;
   }
 }

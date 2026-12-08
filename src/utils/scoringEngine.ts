@@ -1,18 +1,28 @@
 /**
- * ManoSetu Answer-Level Screening Scoring Engine (0–100 Scale)
+ * ManoSetu Explicit Answer-Level Screening Scoring Engine (0–100 Scale)
  *
- * Architectural Principles:
- * 1. Pure, language-independent scoring keyed strictly on canonical questionId and optionValue.
- * 2. Every answer option across all 400 age-bank questions and the universal safety gate
- *    receives a unique, strictly ascending score from least correct/ideal (0) to most ideal (99/100):
- *      - 5-option questions: 0, 25, 50, 75, 100
- *      - 4-option questions: 0, 33, 66, 99
- *      - 3-option questions (safety gate): 0, 50, 100
- *      - General N-option fallback: evenly distributed ascending integers 0..100
- * 3. Selected answer IDs and numerical score records are stored separately.
- * 4. Clinical Governance Guardrail: Does NOT invent clinical diagnostic thresholds,
- *    severity bands, or unapproved weighted cross-domain overall scores. Missing
- *    clinical cutoff/aggregation rules are explicitly flagged for clinical review.
+ * Explicit Scoring Specification (NEVER inferred silently from option count):
+ * - A (least ideal / most support-relevant observation): 0
+ * - B (emerging / support-relevant observation): 25
+ * - C (developing / partial observation): 50
+ * - D (most ideal / expected everyday strength): 100
+ * - E (Not observed / Not sure): 0
+ *
+ * Universal Safety Gate ('safety_skill_loss'):
+ * - 'yes' (skill loss reported): 0
+ * - 'unsure': 50
+ * - 'no' (no skill loss): 100
+ *
+ * Arithmetic Domain Summary:
+ * - Unanswered questions are excluded from numerator and denominator.
+ * - Answered questions (including E – Not observed = 0) are averaged arithmetically
+ *   and rounded to the nearest whole number on a 0–100 scale.
+ * - All A -> 0, All B -> 25, All C -> 50, All D -> 100, All E -> 0.
+ *
+ * Clinical Governance Guardrail:
+ * - Scoring has NOT been clinically validated.
+ * - Does NOT invent clinical diagnostic thresholds, severity bands, or unapproved
+ *   cross-domain overall composite scores (overallScore remains null).
  */
 
 import { AgeGroupId } from '../config/ageGroups';
@@ -20,6 +30,7 @@ import { QUESTION_BANKS_BY_AGE_GROUP, findQuestionById } from '../data/ageQuesti
 import { DOMAINS, getDomainById, getEligibleQuestionsForDomain } from '../data/domains';
 import { UNIVERSAL_SAFETY_QUESTION } from '../data/questionBanks/safetyGate';
 import {
+  AnswerChoiceLetter,
   AnswerScoreRecord,
   DomainId,
   DomainScoreSummary,
@@ -29,73 +40,84 @@ import {
   QuestionScoringConfig,
   ScreeningScoringResult,
 } from '../types';
+import { EXPLICIT_ANSWER_SCORES, standardizeQuestionOptions } from './answerOrdering';
 import { calculateDevelopmentalAge } from './formatters';
 
-export const SCORING_ENGINE_VERSION = '1.0.0-answer-level-0-100';
+export const SCORING_ENGINE_VERSION = '2.0.0-explicit-abcde-0-100';
+
+const SAFETY_GATE_EXPLICIT_SCORES: Record<string, number> = {
+  yes: 0,
+  unsure: 50,
+  no: 100,
+};
 
 /**
- * Returns the canonical strictly ascending score scale for a given number of options.
- * - 5 options -> [0, 25, 50, 75, 100]
- * - 4 options -> [0, 33, 66, 99]
- * - 3 options -> [0, 50, 100]
- * - 2 options -> [0, 100]
- * - Other N >= 2 -> unique ascending integers spanning 0..100
+ * Returns the explicit score for a standardized answer choice letter (A, B, C, D, E).
+ * Never derives scores silently from option counts.
  */
-export function getAscendingScoreScale(optionCount: number): number[] {
-  if (optionCount === 5) return [0, 25, 50, 75, 100];
-  if (optionCount === 4) return [0, 33, 66, 99];
-  if (optionCount === 3) return [0, 50, 100];
-  if (optionCount === 2) return [0, 100];
-  if (optionCount <= 1) return [100];
-
-  const step = 100 / (optionCount - 1);
-  return Array.from({ length: optionCount }, (_, idx) =>
-    idx === optionCount - 1 ? 100 : Math.round(idx * step)
-  );
+export function getExplicitScoreForChoiceLetter(letter: AnswerChoiceLetter): number {
+  return EXPLICIT_ANSWER_SCORES[letter];
 }
 
 /**
- * Builds the deterministic scoring configuration for any screening question.
- *
- * Canonical ManoSetu age-bank options (A..E or A..D) and the Universal Safety Gate
- * ('no', 'unsure', 'yes') are authored from MOST ideal (index 0) to LEAST ideal /
- * unobserved (last index). Mapping from least correct -> most correct assigns
- * scale[0] (0) to the last option and scale[n-1] (100 or 99) to index 0,
- * guaranteeing strict ascending order from least ideal to most ideal with zero
- * missing or duplicate values.
+ * Builds the deterministic scoring configuration for any screening question
+ * strictly from explicit option letter assignments (A=0, B=25, C=50, D=100, E=0)
+ * or explicit safety-gate values (yes=0, unsure=50, no=100).
  */
 export function buildQuestionScoringConfig(
-  question: QuestionDefinition,
+  rawQuestion: QuestionDefinition,
   ageGroupId: AgeGroupId | 'universal' = 'universal'
 ): QuestionScoringConfig {
+  const isSafety = rawQuestion.id === UNIVERSAL_SAFETY_QUESTION.id || Boolean(rawQuestion.isSafetyGate);
+  const question = isSafety ? rawQuestion : standardizeQuestionOptions(rawQuestion);
   const options = question.options || [];
   const optionCount = options.length;
-  const scale = getAscendingScoreScale(optionCount);
-  const maxScore = scale[scale.length - 1] ?? 100;
+  const maxScore = 100;
 
   const optionsByValue: Record<string, OptionScoreDefinition> = {};
+  const optionsByLetter: Partial<Record<AnswerChoiceLetter, OptionScoreDefinition>> = {};
   const optionsOrderedAscending: OptionScoreDefinition[] = [];
 
-  // Map optionIndex (0 = most ideal .. optionCount - 1 = least ideal)
-  // to ascendingRank (optionCount - 1 = highest score .. 0 = lowest score).
   options.forEach((opt, optionIndex) => {
-    const ascendingRank = optionCount - 1 - optionIndex;
-    const score = scale[ascendingRank] ?? 0;
+    let score: number;
+    let choiceLetter: AnswerChoiceLetter | undefined = opt.choiceLetter;
+    let isUnobserved = opt.interpretation === 'unobserved' || choiceLetter === 'E';
+
+    if (isSafety) {
+      score = SAFETY_GATE_EXPLICIT_SCORES[opt.value] ?? 0;
+      choiceLetter = undefined;
+      isUnobserved = false;
+    } else if (typeof opt.scoreValue === 'number' && Number.isFinite(opt.scoreValue)) {
+      score = opt.scoreValue;
+    } else if (choiceLetter && choiceLetter in EXPLICIT_ANSWER_SCORES) {
+      score = EXPLICIT_ANSWER_SCORES[choiceLetter];
+    } else {
+      // Unrecognized custom option without explicit choiceLetter defaults safely to 0
+      score = 0;
+    }
 
     const def: OptionScoreDefinition = {
       optionValue: opt.value,
       optionIndex,
+      choiceLetter,
+      isUnobserved,
       score,
       maxScore,
-      ascendingRank,
+      ascendingRank: optionIndex,
     };
 
     optionsByValue[opt.value] = def;
+    if (choiceLetter && !optionsByLetter[choiceLetter]) {
+      optionsByLetter[choiceLetter] = def;
+    }
     optionsOrderedAscending.push(def);
   });
 
-  // Sort ascending array strictly from lowest score (0) to highest score (99/100)
-  optionsOrderedAscending.sort((a, b) => a.score - b.score);
+  optionsOrderedAscending.sort((a, b) => a.score - b.score || a.optionIndex - b.optionIndex);
+
+  const scale = isSafety
+    ? [0, 50, 100]
+    : options.map((o) => optionsByValue[o.value]?.score ?? 0);
 
   return {
     questionId: question.id,
@@ -104,6 +126,7 @@ export function buildQuestionScoringConfig(
     optionCount,
     scale,
     optionsByValue,
+    optionsByLetter,
     optionsOrderedAscending,
   };
 }
@@ -133,7 +156,7 @@ function initializeScoringRegistry(): void {
 
 /**
  * Retrieves the scoring config for a question ID (works across all 401 questions
- * and also dynamically computes config for any custom question object).
+ * and dynamically computes config for any custom question object).
  */
 export function getQuestionScoringConfig(
   questionIdOrDef: string | QuestionDefinition
@@ -153,10 +176,10 @@ export function getQuestionScoringConfig(
 }
 
 /**
- * Resolves the numerical score (0–100) for a single selected answer option.
- * Language-independent: uses only canonical questionId and canonical optionValue.
- * Backward-compatible with legacy shorthand values ('A'..'E', 'unobserved') if stored
- * in older observations.
+ * Resolves the explicit numerical score (0, 25, 50, or 100) for a single selected answer option.
+ * Language-independent: operates on canonical option IDs (e.g. 'inf-com-001_a') OR explicit
+ * choice letters ('A' | 'B' | 'C' | 'D' | 'E' | 'unobserved').
+ * Returns null for empty/unanswered values so unanswered items never corrupt averages.
  */
 export function scoreAnswerOption(
   questionId: string,
@@ -165,24 +188,54 @@ export function scoreAnswerOption(
 ): AnswerScoreRecord | null {
   if (!rawAnswer) return null;
 
-  // Normalize single-choice answer (if legacy array exists, take first canonical value)
   const selectedOptionValue = Array.isArray(rawAnswer) ? rawAnswer[0] : rawAnswer;
   if (!selectedOptionValue || typeof selectedOptionValue !== 'string') return null;
+
+  const trimmed = selectedOptionValue.trim();
+  if (trimmed.length === 0) return null;
 
   const config = getQuestionScoringConfig(questionId);
   if (!config) return null;
 
-  let matched = config.optionsByValue[selectedOptionValue];
+  let matched: OptionScoreDefinition | undefined = config.optionsByValue[trimmed];
 
-  // Backward compatibility for legacy saved responses ('A'..'E' or 'unobserved')
+  // Explicit letter-code support ('A', 'B', 'C', 'D', 'E') and 'unobserved'
   if (!matched) {
-    const normalized = selectedOptionValue.trim().toLowerCase();
-    if (normalized === 'unobserved') {
-      matched = config.optionsOrderedAscending[0];
-    } else if (/^[a-e]$/.test(normalized)) {
-      const idx = normalized.charCodeAt(0) - 'a'.charCodeAt(0);
-      const byIdx = Object.values(config.optionsByValue).find((o) => o.optionIndex === idx);
-      if (byIdx) matched = byIdx;
+    const upper = trimmed.toUpperCase();
+    if (upper === 'UNOBSERVED' || upper === 'NOT_OBSERVED') {
+      matched =
+        config.optionsByLetter?.E ||
+        Object.values(config.optionsByValue).find((o) => o.isUnobserved);
+      if (!matched) {
+        return {
+          questionId,
+          domainId: domainId || config.domainId,
+          selectedOptionValue: 'unobserved',
+          choiceLetter: 'E',
+          isUnobserved: true,
+          score: EXPLICIT_ANSWER_SCORES.E,
+          maxScore: 100,
+          optionCount: config.optionCount,
+          scoredAt: new Date().toISOString(),
+        };
+      }
+    } else if (/^[A-E]$/.test(upper)) {
+      const letter = upper as AnswerChoiceLetter;
+      matched = config.optionsByLetter?.[letter];
+      if (!matched) {
+        // Explicit letter score even if a special question (e.g. MS-REG-010 or 3-substantive-choice sleep item) lacks that exact slot
+        return {
+          questionId,
+          domainId: domainId || config.domainId,
+          selectedOptionValue: letter,
+          choiceLetter: letter,
+          isUnobserved: letter === 'E',
+          score: EXPLICIT_ANSWER_SCORES[letter],
+          maxScore: 100,
+          optionCount: config.optionCount,
+          scoredAt: new Date().toISOString(),
+        };
+      }
     }
   }
 
@@ -192,6 +245,8 @@ export function scoreAnswerOption(
     questionId,
     domainId: domainId || config.domainId,
     selectedOptionValue: matched.optionValue,
+    choiceLetter: matched.choiceLetter,
+    isUnobserved: matched.isUnobserved,
     score: matched.score,
     maxScore: matched.maxScore,
     optionCount: config.optionCount,
@@ -201,7 +256,8 @@ export function scoreAnswerOption(
 
 /**
  * Computes all answer-level scores and domain-wise score summaries for an ObservationState.
- * Never mutates the input observation; returns a clean, structured ScreeningScoringResult.
+ * Unanswered questions are skipped cleanly; answered questions (including E = 0) contribute
+ * to the arithmetic average on a 0–100 scale.
  */
 export function calculateScreeningScoringResult(
   observation: ObservationState
@@ -236,11 +292,13 @@ export function calculateScreeningScoringResult(
   let totalQuestionsAnswered = safetyGateScore ? 1 : 0;
   let totalEligibleQuestions = safetyGateScore ? 1 : 0;
 
-  // 2. Score all selected domains using canonical age-group questions
+  // 2. Score selected domain(s) using canonical age-group questions
   const domainsToScore =
     observation.selectedDomainIds && observation.selectedDomainIds.length > 0
       ? observation.selectedDomainIds
-      : DOMAINS.map((d) => d.id);
+      : observation.selectedDomainId
+        ? [observation.selectedDomainId]
+        : DOMAINS.map((d) => d.id);
 
   domainsToScore.forEach((domainId) => {
     const domain = getDomainById(domainId);
@@ -255,6 +313,7 @@ export function calculateScreeningScoringResult(
     const itemScores: AnswerScoreRecord[] = [];
     let totalScore = 0;
     let maxPossibleScore = 0;
+    let unobservedCount = 0;
 
     eligibleQuestions.forEach((q) => {
       const rawAns = observation.domainAnswers[q.id];
@@ -264,6 +323,9 @@ export function calculateScreeningScoringResult(
         itemScores.push(record);
         totalScore += record.score;
         maxPossibleScore += record.maxScore;
+        if (record.isUnobserved) {
+          unobservedCount++;
+        }
       }
     });
 
@@ -277,6 +339,7 @@ export function calculateScreeningScoringResult(
       domainId,
       domainTitle: domain.title,
       answeredCount: itemScores.length,
+      unobservedCount,
       totalEligibleQuestions: eligibleQuestions.length,
       totalScore,
       maxPossibleScore,
@@ -297,7 +360,7 @@ export function calculateScreeningScoringResult(
     overallScore: null,
     overallAggregationStatus: 'pending_clinical_approval',
     clinicalGovernanceNotices: [
-      'Answer-level 0–100 scoring and domain average summaries are active for observational review.',
+      'Answer-level 0–100 scoring uses explicit choice mapping (A=0, B=25, C=50, D=100, E Not observed=0) and is not clinically validated.',
       'Overall cross-domain composite scoring formula and clinical cutoff/risk severity thresholds are pending formal clinical approval and are intentionally not calculated or displayed as diagnostic labels.',
       'ManoSetu screening scores are non-diagnostic and must be interpreted by a qualified pediatric or developmental specialist.',
     ],
@@ -316,12 +379,12 @@ export interface ScoringValidationReport {
 
 /**
  * Programmatic validation across all 401 canonical questions verifying:
- * - Every question has a scoring configuration
- * - Every option has an integer score in [0, 100]
- * - No missing or duplicate scores within any question
- * - 5-option questions use [0, 25, 50, 75, 100]
- * - 4-option questions use [0, 33, 66, 99]
- * - Scores are strictly ascending from least ideal to most ideal
+ * - Every question has an explicit scoring configuration
+ * - Every age-bank option has an explicit choiceLetter in {A, B, C, D, E}
+ * - Every choice letter maps strictly to A=0, B=25, C=50, D=100, E=0
+ * - Substantive options are displayed in strictly ascending score order (0 -> 25 -> 50 -> 100)
+ * - Unobserved E options always score 0 and appear after substantive options
+ * - Safety gate maps yes=0, unsure=50, no=100
  */
 export function validateAllQuestionScoringConfigs(): ScoringValidationReport {
   initializeScoringRegistry();
@@ -348,28 +411,73 @@ export function validateAllQuestionScoringConfigs(): ScoringValidationReport {
     else if (config.optionCount === 4) fourOptionCount++;
     else otherOptionCount++;
 
-    const scores = config.optionsOrderedAscending.map((o) => o.score);
-    const uniqueScores = new Set(scores);
+    const defsInDisplayOrder = Object.values(config.optionsByValue).sort(
+      (a, b) => a.optionIndex - b.optionIndex
+    );
 
-    if (scores.length !== config.optionCount) {
-      errors.push(`${qId}: option score count mismatch (${scores.length} vs ${config.optionCount})`);
+    if (defsInDisplayOrder.length !== config.optionCount) {
+      errors.push(`${qId}: option score count mismatch (${defsInDisplayOrder.length} vs ${config.optionCount})`);
     }
-    if (uniqueScores.size !== scores.length) {
-      errors.push(`${qId}: duplicate scores found [${scores.join(', ')}]`);
-    }
-    for (let i = 0; i < scores.length; i++) {
-      if (scores[i] < 0 || scores[i] > 100 || !Number.isFinite(scores[i])) {
-        errors.push(`${qId}: score out of 0–100 bounds (${scores[i]})`);
+
+    if (qId === UNIVERSAL_SAFETY_QUESTION.id) {
+      if (
+        config.optionsByValue['yes']?.score !== 0 ||
+        config.optionsByValue['unsure']?.score !== 50 ||
+        config.optionsByValue['no']?.score !== 100
+      ) {
+        errors.push(`${qId}: safety gate explicit score mismatch`);
       }
-      if (i > 0 && scores[i] <= scores[i - 1]) {
-        errors.push(`${qId}: scores not strictly ascending [${scores.join(', ')}]`);
+      return;
+    }
+
+    let prevSubstantiveScore = -1;
+    let seenUnobserved = false;
+    let hasD100 = false;
+    let hasA0 = false;
+    const seenLetters: AnswerChoiceLetter[] = [];
+
+    for (const def of defsInDisplayOrder) {
+      if (!def.choiceLetter || !(def.choiceLetter in EXPLICIT_ANSWER_SCORES)) {
+        errors.push(`${qId}: option ${def.optionValue} missing explicit choiceLetter`);
+        continue;
+      }
+
+      if (seenLetters.includes(def.choiceLetter)) {
+        errors.push(`${qId}: duplicate choiceLetter '${def.choiceLetter}' at ${def.optionValue}`);
+      }
+      seenLetters.push(def.choiceLetter);
+
+      const expectedScore = EXPLICIT_ANSWER_SCORES[def.choiceLetter];
+      if (def.score !== expectedScore) {
+        errors.push(
+          `${qId}: option ${def.optionValue} (${def.choiceLetter}) scored ${def.score}, expected ${expectedScore}`
+        );
+      }
+
+      if (def.choiceLetter === 'E' || def.isUnobserved) {
+        seenUnobserved = true;
+        if (def.score !== 0) {
+          errors.push(`${qId}: unobserved option ${def.optionValue} must score 0`);
+        }
+      } else {
+        if (seenUnobserved) {
+          errors.push(`${qId}: substantive option ${def.optionValue} appears after unobserved option`);
+        }
+        if (def.score <= prevSubstantiveScore) {
+          errors.push(`${qId}: substantive display order is not strictly ascending at ${def.optionValue}`);
+        }
+        prevSubstantiveScore = def.score;
+        if (def.choiceLetter === 'A' && def.score === 0) hasA0 = true;
+        if (def.choiceLetter === 'D' && def.score === 100) hasD100 = true;
       }
     }
-    if (config.optionCount === 5 && scores.join(',') !== '0,25,50,75,100') {
-      errors.push(`${qId}: 5-option scale expected 0,25,50,75,100, got ${scores.join(',')}`);
+
+    if (seenLetters.join(',') !== 'A,B,C,D,E') {
+      errors.push(`${qId}: expected exact sequential choice letters A,B,C,D,E but found ${seenLetters.join(',')}`);
     }
-    if (config.optionCount === 4 && scores.join(',') !== '0,33,66,99') {
-      errors.push(`${qId}: 4-option scale expected 0,33,66,99, got ${scores.join(',')}`);
+
+    if (!hasA0 || !hasD100) {
+      errors.push(`${qId}: missing explicit A(0) or D(100) anchor option`);
     }
   });
 

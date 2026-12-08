@@ -12,16 +12,29 @@ import { DEMO_OBSERVATION } from '../data/domains';
 const STORAGE_KEY = 'manosetu_screenings_v2';
 const PARENT_ID_KEY = 'manosetu_parent_id_v1';
 const VERIFIED_IDENTITY_KEY = 'manosetu_verified_identity_v1';
+const ONBOARDING_DRAFT_KEY = 'manosetu_onboarding_draft_v1';
 
 export interface VerifiedAnonymousIdentity {
   anonymousId: string;
   parentId: string;
+  parentName?: string;
+  parentEmail?: string;
+  phoneCountryCode?: string;
   phoneMasked: string;
   phoneHash: string;
   phoneVerified: boolean;
   phoneConsentGranted: boolean;
   phoneConsentTimestamp: string;
   phoneVerificationMode: 'live_sms' | 'preview_not_configured';
+  parentAccountStatus?: 'existing' | 'created';
+  verifiedAt?: string;
+}
+
+export interface OnboardingDraftSnapshot {
+  currentScreen: 'champion_details' | 'domain_selection';
+  championDetails: Omit<ChampionDetails, 'parentPhone' | 'whatsAppNumber'>;
+  selectedDomainIds: ObservationState['selectedDomainIds'];
+  savedAt: string;
 }
 
 export interface SubmitObservationResponse {
@@ -46,6 +59,17 @@ function getSafeStorage(): Storage | null {
   try {
     if (typeof localStorage !== 'undefined') {
       return localStorage;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getSafeSessionStorage(): Storage | null {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      return sessionStorage;
     }
   } catch {
     return null;
@@ -120,7 +144,7 @@ function saveStoredObservations(items: ObservationState[]): void {
 
 export const screeningService = {
   /**
-   * Generates a unique Screening ID per developmental area assessment.
+   * Generates a unique Screening ID per screening session.
    * Format: MS-SCR-XXXXX
    */
   generateScreeningId(): string {
@@ -138,7 +162,70 @@ export const screeningService = {
   },
 
   /**
-   * Retrieves the currently verified anonymous identity (masked phone + hash + anonymous ID)
+   * Saves non-secret onboarding draft data (Step 1 child details & Step 2 areas)
+   * in sessionStorage so refreshes never lose entered progress.
+   * Never stores raw phone numbers, OTP codes, or verification tokens.
+   */
+  saveOnboardingDraft(draft: Omit<OnboardingDraftSnapshot, 'savedAt'>): void {
+    const storage = getSafeSessionStorage();
+    if (!storage) return;
+    try {
+      const {
+        parentPhone: _omitPhone,
+        whatsAppNumber: _omitWa,
+        ...safeDetails
+      } = draft.championDetails as ChampionDetails;
+      const sanitized: OnboardingDraftSnapshot = {
+        currentScreen: draft.currentScreen,
+        championDetails: safeDetails,
+        selectedDomainIds: Array.from(new Set(draft.selectedDomainIds)),
+        savedAt: new Date().toISOString(),
+      };
+      storage.setItem(ONBOARDING_DRAFT_KEY, JSON.stringify(sanitized));
+    } catch {
+      // Ignore storage quota errors
+    }
+  },
+
+  /**
+   * Loads saved onboarding draft from sessionStorage (if present).
+   */
+  loadOnboardingDraft(): OnboardingDraftSnapshot | null {
+    const storage = getSafeSessionStorage();
+    if (!storage) return null;
+    try {
+      const raw = storage.getItem(ONBOARDING_DRAFT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as OnboardingDraftSnapshot;
+      if (!parsed || !parsed.championDetails || !Array.isArray(parsed.selectedDomainIds)) {
+        return null;
+      }
+      const normalizedScreen: OnboardingDraftSnapshot['currentScreen'] =
+        parsed.currentScreen === 'domain_selection' ? 'domain_selection' : 'champion_details';
+      return {
+        ...parsed,
+        currentScreen: normalizedScreen,
+      };
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * Clears in-progress onboarding draft after completion or reset.
+   */
+  clearOnboardingDraft(): void {
+    const storage = getSafeSessionStorage();
+    if (!storage) return;
+    try {
+      storage.removeItem(ONBOARDING_DRAFT_KEY);
+    } catch {
+      // Ignore
+    }
+  },
+
+  /**
+   * Retrieves the currently verified parent identity (masked phone + hash + profile ID)
    * if the parent has already completed OTP verification on this browser.
    */
   getVerifiedAnonymousIdentity(): VerifiedAnonymousIdentity | null {
@@ -158,7 +245,7 @@ export const screeningService = {
   },
 
   /**
-   * Associates and persists the verified anonymous identity (never storing raw phone digits).
+   * Associates and persists the verified parent identity (never storing raw phone digits).
    */
   saveVerifiedAnonymousIdentity(identity: VerifiedAnonymousIdentity): void {
     const storage = getSafeStorage();
@@ -172,7 +259,7 @@ export const screeningService = {
   },
 
   /**
-   * Clears saved verified anonymous identity if parent explicitly switches mobile number.
+   * Clears saved verified identity if parent explicitly switches mobile number.
    */
   clearVerifiedAnonymousIdentity(): void {
     const storage = getSafeStorage();

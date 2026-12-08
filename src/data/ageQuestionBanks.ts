@@ -18,12 +18,13 @@ import { QB_4_5_BY_DOMAIN } from './questionBanks/bank_4_5';
 import { QB_6_8_BY_DOMAIN } from './questionBanks/bank_6_8';
 import { QB_9_12_BY_DOMAIN } from './questionBanks/bank_9_12';
 import { UNIVERSAL_SAFETY_QUESTION } from './questionBanks/safetyGate';
+import { standardizeDomainQuestionBank } from '../utils/answerOrdering';
 
-// Domain-mapped question collections for each age group
-export const QB_0_3_QUESTIONS: Record<DomainId, QuestionDefinition[]> = QB_0_3_BY_DOMAIN;
-export const QB_4_5_QUESTIONS: Record<DomainId, QuestionDefinition[]> = QB_4_5_BY_DOMAIN;
-export const QB_6_8_QUESTIONS: Record<DomainId, QuestionDefinition[]> = QB_6_8_BY_DOMAIN;
-export const QB_9_12_QUESTIONS: Record<DomainId, QuestionDefinition[]> = QB_9_12_BY_DOMAIN;
+// Domain-mapped question collections for each age group (standardized ascending A=0, B=25, C=50, D=100, E=0)
+export const QB_0_3_QUESTIONS: Record<DomainId, QuestionDefinition[]> = standardizeDomainQuestionBank(QB_0_3_BY_DOMAIN);
+export const QB_4_5_QUESTIONS: Record<DomainId, QuestionDefinition[]> = standardizeDomainQuestionBank(QB_4_5_BY_DOMAIN);
+export const QB_6_8_QUESTIONS: Record<DomainId, QuestionDefinition[]> = standardizeDomainQuestionBank(QB_6_8_BY_DOMAIN);
+export const QB_9_12_QUESTIONS: Record<DomainId, QuestionDefinition[]> = standardizeDomainQuestionBank(QB_9_12_BY_DOMAIN);
 
 export interface AgeQuestionBankEntry {
   questionBankId: string;

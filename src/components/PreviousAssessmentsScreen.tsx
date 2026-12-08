@@ -5,6 +5,7 @@ import { getDomainById } from '../data/domains';
 import { calculateDevelopmentalAge, formatCompactChildAge } from '../utils/formatters';
 import { useLanguage } from '../i18n/LanguageContext';
 import { isStandaloneHtmlMode } from '../utils/runtimeEnv';
+import { ScrollReveal } from './ScrollReveal';
 
 interface PreviousAssessmentsScreenProps {
   onSelectObservation: (
@@ -60,14 +61,23 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
     if (!query) return true;
     const screenId = (a.screeningId || '').toLowerCase();
     const profileId = a.championDetails.anonymousId.toLowerCase();
-    const areaId = (a.selectedDomainId || a.selectedDomainIds[0] || '').toLowerCase();
-    const areaTitle = (getDomainById(a.selectedDomainId || a.selectedDomainIds[0])?.title || '').toLowerCase();
+    const childName = (a.championDetails.childName || '').toLowerCase();
+    const allIds =
+      a.selectedDomainIds.length > 0
+        ? a.selectedDomainIds
+        : a.selectedDomainId
+          ? [a.selectedDomainId]
+          : [];
+    const areaMatches = allIds.some((id) => {
+      const title = (getDomainById(id)?.title || '').toLowerCase();
+      return id.toLowerCase().includes(query) || title.includes(query);
+    });
     const note = (a.oneImportantQuestion || '').toLowerCase();
     return (
       screenId.includes(query) ||
       profileId.includes(query) ||
-      areaId.includes(query) ||
-      areaTitle.includes(query) ||
+      childName.includes(query) ||
+      areaMatches ||
       note.includes(query)
     );
   });
@@ -91,7 +101,7 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
         <button
           type="button"
           onClick={onStartNewObservation}
-          className="min-h-[46px] px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full font-display font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer shrink-0 whitespace-nowrap"
+          className="ms-btn-primary min-h-[46px] px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full font-display font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer shrink-0 whitespace-nowrap"
         >
           <span className="material-symbols-outlined text-base">add</span>
           <span>{t('history.start_new_btn')}</span>
@@ -122,7 +132,7 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
           </div>
           <button
             type="submit"
-            className="min-h-[44px] px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-2xl font-display font-semibold text-xs sm:text-sm cursor-pointer transition-all whitespace-nowrap"
+            className="ms-btn-primary min-h-[44px] px-5 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-2xl font-display font-semibold text-xs sm:text-sm cursor-pointer whitespace-nowrap"
           >
             {t('history.lookup_btn')}
           </button>
@@ -152,22 +162,32 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
               <button
                 type="button"
                 onClick={onStartNewObservation}
-                className="min-h-[44px] px-6 py-2.5 bg-[#006879] text-white rounded-full text-xs sm:text-sm font-semibold hover:bg-[#004e5c] cursor-pointer"
+                className="ms-btn-primary min-h-[44px] px-6 py-2.5 bg-[#006879] text-white rounded-full text-xs sm:text-sm font-semibold hover:bg-[#004e5c] cursor-pointer"
               >
                 {t('history.start_new_btn')}
               </button>
             </div>
           </div>
         ) : (
-          filteredAssessments.map((item) => {
+          filteredAssessments.map((item, idx) => {
             const recordId = item.screeningId || item.championDetails.anonymousId;
-            const primaryAreaId = item.selectedDomainId || item.selectedDomainIds[0];
+            const allAreaIds =
+              item.selectedDomainIds.length > 0
+                ? item.selectedDomainIds
+                : item.selectedDomainId
+                  ? [item.selectedDomainId]
+                  : [];
+            const primaryAreaId = allAreaIds[0];
             const domain = primaryAreaId ? getDomainById(primaryAreaId) : undefined;
-            const areaTitle = primaryAreaId
+            const primaryTitle = primaryAreaId
               ? t(`domain.${primaryAreaId}`) !== `domain.${primaryAreaId}`
                 ? t(`domain.${primaryAreaId}`)
                 : domain?.title || primaryAreaId
               : '';
+            const areaTitle =
+              allAreaIds.length > 1
+                ? `${primaryTitle} +${allAreaIds.length - 1}`
+                : primaryTitle;
 
             const ageData = calculateDevelopmentalAge(
               item.championDetails.dob,
@@ -194,75 +214,74 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
                     : 'English';
 
             return (
-              <article
-                key={recordId}
-                className="bg-white rounded-3xl p-5 sm:p-6 border border-[#FCCD9C] shadow-xs hover:border-[#1DB2C7] transition-all flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      {domain && (
-                        <div className="w-11 h-11 rounded-2xl bg-[#fff1e5] text-[#006879] flex items-center justify-center shrink-0">
-                          <span className="material-symbols-outlined text-xl">{domain.icon}</span>
+              <ScrollReveal key={recordId} delayMs={Math.min(idx * 45, 135)}>
+                <article className="ms-card-subtle bg-white rounded-3xl p-5 sm:p-6 border border-[#FCCD9C] shadow-xs hover:border-[#1DB2C7] flex flex-col justify-between gap-4">
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {domain && (
+                          <div className="w-11 h-11 rounded-2xl bg-[#fff1e5] text-[#006879] flex items-center justify-center shrink-0">
+                            <span className="material-symbols-outlined text-xl">{domain.icon}</span>
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <h2 className="font-display font-bold text-base sm:text-lg text-[#1b1c1c] leading-snug">
+                            {areaTitle}
+                          </h2>
+                          <p className="text-xs text-[#556063]">
+                            <span className="font-mono font-bold text-[#006879]">{recordId}</span>
+                            {dateStr ? ` · ${dateStr}` : ''}
+                          </p>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <h2 className="font-display font-bold text-base sm:text-lg text-[#1b1c1c] leading-snug">
-                          {areaTitle}
-                        </h2>
-                        <p className="text-xs text-[#556063]">
-                          <span className="font-mono font-bold text-[#006879]">{recordId}</span>
-                          {dateStr ? ` · ${dateStr}` : ''}
-                        </p>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => handleDelete(recordId, e)}
+                        className="ms-btn-icon w-9 h-9 rounded-full text-[#6d797d] hover:text-[#ba1a1a] hover:bg-[#fff4f2] flex items-center justify-center cursor-pointer shrink-0"
+                        aria-label="Remove"
+                      >
+                        <span className="material-symbols-outlined text-lg">delete_outline</span>
+                      </button>
                     </div>
 
+                    {/* Clean Metadata Row */}
+                    <div className="text-xs text-[#3d494c] flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span>
+                        <strong>{t('history.age_label')}:</strong> {ageGroupLabel}
+                      </span>
+                      <span className="text-[#bcc9cc]">·</span>
+                      <span>
+                        <strong>{t('history.language_label')}:</strong> {langLabel}
+                      </span>
+                      <span className="text-[#bcc9cc]">·</span>
+                      <span>
+                        {t('history.answered_badge', {
+                          count: Object.keys(item.domainAnswers).length,
+                        })}
+                      </span>
+                    </div>
+
+                    {item.oneImportantQuestion?.trim() && (
+                      <p className="text-xs text-[#3d494c] bg-[#fffaf5] p-3 rounded-xl border border-[#f2dfd0] italic line-clamp-2">
+                        “{item.oneImportantQuestion.trim()}”
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Action Row */}
+                  <div className="pt-3 border-t border-[#f2dfd0] flex items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={(e) => handleDelete(recordId, e)}
-                      className="w-9 h-9 rounded-full text-[#6d797d] hover:text-[#ba1a1a] hover:bg-[#fff4f2] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                      aria-label="Remove"
+                      onClick={() => onSelectObservation(item, 'parent_summary')}
+                      className="ms-btn-primary min-h-[42px] px-5 py-2 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full text-xs sm:text-sm font-display font-semibold cursor-pointer shadow-xs flex items-center gap-1.5"
                     >
-                      <span className="material-symbols-outlined text-lg">delete_outline</span>
+                      <span>{t('history.view_report_btn')}</span>
+                      <span className="material-symbols-outlined text-base">arrow_forward</span>
                     </button>
                   </div>
-
-                  {/* Clean Metadata Row */}
-                  <div className="text-xs text-[#3d494c] flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span>
-                      <strong>{t('history.age_label')}:</strong> {ageGroupLabel}
-                    </span>
-                    <span className="text-[#bcc9cc]">·</span>
-                    <span>
-                      <strong>{t('history.language_label')}:</strong> {langLabel}
-                    </span>
-                    <span className="text-[#bcc9cc]">·</span>
-                    <span>
-                      {t('history.answered_badge', {
-                        count: Object.keys(item.domainAnswers).length,
-                      })}
-                    </span>
-                  </div>
-
-                  {item.oneImportantQuestion?.trim() && (
-                    <p className="text-xs text-[#3d494c] bg-[#fffaf5] p-3 rounded-xl border border-[#f2dfd0] italic line-clamp-2">
-                      “{item.oneImportantQuestion.trim()}”
-                    </p>
-                  )}
-                </div>
-
-                {/* Action Row */}
-                <div className="pt-3 border-t border-[#f2dfd0] flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onSelectObservation(item, 'parent_summary')}
-                    className="min-h-[42px] px-5 py-2 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full text-xs sm:text-sm font-display font-semibold cursor-pointer shadow-xs transition-all flex items-center gap-1.5"
-                  >
-                    <span>{t('history.view_report_btn')}</span>
-                    <span className="material-symbols-outlined text-base">arrow_forward</span>
-                  </button>
-                </div>
-              </article>
+                </article>
+              </ScrollReveal>
             );
           })
         )}
@@ -273,7 +292,7 @@ export const PreviousAssessmentsScreen: React.FC<PreviousAssessmentsScreenProps>
         <button
           type="button"
           onClick={onGoHome}
-          className="min-h-[44px] px-5 py-2.5 rounded-full border border-[#bcc9cc] bg-white text-[#006879] text-xs sm:text-sm font-semibold hover:bg-[#fff1e5] cursor-pointer flex items-center gap-1.5"
+          className="ms-btn-secondary min-h-[44px] px-5 py-2.5 rounded-full border border-[#bcc9cc] bg-white text-[#006879] text-xs sm:text-sm font-semibold hover:bg-[#fff1e5] cursor-pointer flex items-center gap-1.5"
         >
           <span className="material-symbols-outlined text-base">arrow_back</span>
           <span>{t('history.back_home')}</span>

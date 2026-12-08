@@ -3,6 +3,8 @@ import { ObservationState } from '../types';
 import { getDomainById, getEligibleQuestionsForDomain } from '../data/domains';
 import { calculateDevelopmentalAge } from '../utils/formatters';
 import { calculateScreeningScoringResult } from '../utils/scoringEngine';
+import { generateParentOutcomeReport } from '../utils/observationInterpreter';
+import { analyzeParentAdditionalObservation } from '../utils/q11Analysis';
 
 interface TherapistBriefScreenProps {
   observationState: ObservationState;
@@ -205,17 +207,83 @@ export const TherapistBriefScreen: React.FC<TherapistBriefScreenProps> = ({
         </div>
       </section>
 
-      {/* Parent's Primary Concern / One Important Question Callout */}
-      <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-[#ffab69] mb-6">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="material-symbols-outlined text-[#ffab69] fill text-xl">star</span>
-          <h2 className="font-display font-bold text-base sm:text-lg text-[#783d01]">
-            Parent's Main Concern (One Important Question)
-          </h2>
+      {/* Parent's Additional Observations (Question 11) + AI Clinical Review Summary */}
+      <section className="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border-2 border-[#ffab69] mb-6 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[#ffab69] fill text-xl">star</span>
+            <h2 className="font-display font-bold text-base sm:text-lg text-[#783d01]">
+              Parent's Additional Observations (Question 11)
+            </h2>
+          </div>
+          {oneImportantQuestion?.trim() && (
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#006879]">
+              Original Text Preserved
+            </span>
+          )}
         </div>
-        <p className="text-sm sm:text-base text-[#1b1c1c] bg-[#fff8f4] p-4 rounded-xl border border-[#ffab69]/30 italic leading-relaxed">
-          "{oneImportantQuestion || 'No specific note added.'}"
+        <p className="text-sm sm:text-base text-[#1b1c1c] bg-[#fff8f4] p-4 rounded-xl border border-[#ffab69]/30 italic leading-relaxed whitespace-pre-line">
+          "{oneImportantQuestion?.trim() || 'No additional observation shared by parent.'}"
         </p>
+
+        {(() => {
+          const q11Analysis =
+            observationState.generatedReport?.parentObservationAnalysis ||
+            (oneImportantQuestion?.trim()
+              ? analyzeParentAdditionalObservation({
+                  observationText: oneImportantQuestion,
+                  report: generateParentOutcomeReport(observationState),
+                  scoringResult,
+                  conditionalAnswers,
+                  language: 'en',
+                })
+              : null);
+
+          if (!q11Analysis || q11Analysis.status === 'skipped') return null;
+
+          return (
+            <div className="rounded-xl bg-[#f7fbfc] border border-[#1DB2C7]/35 p-4 space-y-2.5 text-xs sm:text-sm text-[#1b1c1c]">
+              <p className="font-bold text-[#004e5c]">
+                AI Observation Synthesis ({q11Analysis.relationshipToStructured.replace(/_/g, ' ')})
+              </p>
+              <p className="leading-relaxed text-[#261907]">{q11Analysis.interpretationSummary}</p>
+
+              {q11Analysis.relevantDomains.length > 0 && (
+                <p>
+                  <strong className="text-[#006879]">Mapped Domains: </strong>
+                  {q11Analysis.relevantDomains.map((d) => d.domainTitle).join(' · ')}
+                </p>
+              )}
+
+              {q11Analysis.directObservations.length > 0 && (
+                <p>
+                  <strong className="text-[#006879]">Direct Behaviours Reported: </strong>
+                  {q11Analysis.directObservations.join('; ')}
+                </p>
+              )}
+
+              {q11Analysis.assumptionsOrGeneralConcerns.length > 0 && (
+                <p>
+                  <strong className="text-[#783d01]">General Worries / Questions: </strong>
+                  {q11Analysis.assumptionsOrGeneralConcerns.join('; ')}
+                </p>
+              )}
+
+              {q11Analysis.discrepancies.length > 0 && (
+                <div className="p-3 rounded-lg bg-[#fff7ee] border border-[#F39157]/70 space-y-1">
+                  <p className="font-bold text-[#b5551b]">
+                    Discrepancy Flagged for Clinical Clarification (Structured Scores Unchanged):
+                  </p>
+                  {q11Analysis.discrepancies.map((d, idx) => (
+                    <p key={idx} className="text-xs leading-relaxed">
+                      {d.structuredSummary} — Parent noted: “{d.parentNoteSummary}”. {d.clarificationNote}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* Authorized Clinical & CDC Scoring Summary (0–100 Answer-Level Engine) */}

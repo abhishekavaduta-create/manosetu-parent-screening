@@ -2,6 +2,8 @@ import { DomainId, ObservationState, QuestionDefinition } from '../types';
 import { DOMAINS, getDomainById, getEligibleQuestionsForDomain, UNIVERSAL_SAFETY_QUESTION } from '../data/domains';
 import { calculateDevelopmentalAge, isQuestionEligibleForAge } from './formatters';
 import { AGE_GROUP_CONFIGS } from '../config/ageGroups';
+import { stripOptionLetterPrefix } from './answerOrdering';
+import { scoreAnswerOption } from './scoringEngine';
 
 export interface DomainExplorationSummary {
   id: DomainId;
@@ -162,21 +164,23 @@ export function generateParentOutcomeReport(state: ObservationState): ParentOutc
 
       domainAnswered++;
 
-      // Find selected option
-      const selectedOption = q.options.find(
-        (opt) => opt.value === (Array.isArray(answerVal) ? answerVal[0] : answerVal)
+      // Find selected option & explicit score record
+      const optionVal = String(Array.isArray(answerVal) ? answerVal[0] : answerVal);
+      const selectedOption = q.options.find((opt) => opt.value === optionVal);
+      const scoreRecord = scoreAnswerOption(q.id, optionVal, domain.id);
+      const cleanObservationText = stripOptionLetterPrefix(
+        selectedOption?.label || optionVal
       );
 
-      const optionVal = String(Array.isArray(answerVal) ? answerVal[0] : answerVal);
-
-      // Determine categorization: strength vs discussion vs unobserved
+      // Determine categorization: unobserved vs strength (D / 100) vs support/discussion (A=0, B=25, C=50)
       const isUnobservedOption =
+        selectedOption?.choiceLetter === 'E' ||
+        scoreRecord?.isUnobserved === true ||
+        selectedOption?.interpretation === 'unobserved' ||
         optionVal === 'unobserved' ||
         optionVal.includes('unobserved') ||
-        optionVal.includes('unsure') ||
         optionVal.includes('not_observed') ||
-        optionVal.includes('havent_observed') ||
-        selectedOption?.interpretation === 'unobserved';
+        optionVal.includes('havent_observed');
 
       if (isUnobservedOption) {
         domainUnobserved++;
@@ -187,83 +191,55 @@ export function generateParentOutcomeReport(state: ObservationState): ParentOutc
           domainId: domain.id,
           icon: 'visibility_off',
           title: q.categoryTag || q.title,
-          parentObservation: selectedOption?.label || 'Not yet observed regularly in daily routines',
+          parentObservation:
+            cleanObservationText || 'Not yet observed regularly in daily routines',
           practicalHomeTip:
-            'Look for natural daily moments (during bath, park visits, or meal prep) to gently introduce this opportunity without pressure.',
-          therapistContext: q.professionalUtility || 'Pre-milestone opportunity for home observation.',
+            'Look for natural daily moments (during play, meals, or outings) to gently try this activity without pressure.',
+          therapistContext: q.professionalUtility || 'Not yet observed in everyday routines.',
         });
         return;
       }
 
-      // Check strength heuristics:
-      const isStrengthOption =
-        selectedOption?.interpretation === 'strength' ||
-        optionVal.startsWith('often') ||
-        optionVal.startsWith('consistently') ||
-        optionVal.startsWith('enthusiastic') ||
-        optionVal.startsWith('steady') ||
-        optionVal.startsWith('independent') ||
-        optionVal.startsWith('spontaneous') ||
-        optionVal.startsWith('phrases') ||
-        optionVal.startsWith('single_words') ||
-        optionVal.startsWith('immediate_look') ||
-        optionVal.startsWith('points_and_looks') ||
-        optionVal.startsWith('loves_') ||
-        optionVal.startsWith('quick_') ||
-        optionVal.startsWith('filters_out') ||
-        optionVal.startsWith('eats_wide') ||
-        optionVal.startsWith('readily_accepts') ||
-        optionVal.startsWith('settles_easily') ||
-        optionVal.startsWith('sleeps_through');
+      const resolvedScore =
+        typeof scoreRecord?.score === 'number'
+          ? scoreRecord.score
+          : typeof selectedOption?.scoreValue === 'number'
+            ? selectedOption.scoreValue
+            : selectedOption?.interpretation === 'strength'
+              ? 100
+              : 0;
 
-      // Check discussion heuristics:
-      const isDiscussionOption =
-        selectedOption?.interpretation === 'needs_discussion' ||
-        optionVal.startsWith('rarely') ||
-        optionVal.startsWith('never') ||
-        optionVal.startsWith('cries_') ||
-        optionVal.startsWith('pulls_hand') ||
-        optionVal.startsWith('needs_repeated') ||
-        optionVal.startsWith('needs_touch') ||
-        optionVal.startsWith('often_no_response') ||
-        optionVal.startsWith('avoids_') ||
-        optionVal.startsWith('extreme_') ||
-        optionVal.startsWith('distressed') ||
-        optionVal.startsWith('rigid_') ||
-        optionVal.startsWith('frequent_meltdowns') ||
-        optionVal.startsWith('struggles_') ||
-        optionVal.startsWith('gags_') ||
-        optionVal.startsWith('wakes_frequently');
+      const isStrengthOption =
+        resolvedScore === 100 || selectedOption?.choiceLetter === 'D';
 
       if (isStrengthOption) {
-        const text = selectedOption?.label || optionVal;
-        domainStrengths.push(text);
+        domainStrengths.push(cleanObservationText);
         strengths.push({
           type: 'strength',
           domainTitle: domain.title,
           domainId: domain.id,
           icon: selectedOption?.icon || domain.icon,
           title: q.categoryTag || q.title,
-          parentObservation: text,
+          parentObservation: cleanObservationText,
           practicalHomeTip:
-            'Celebrate this natural strength! Expanding games and stories built around this skill builds confidence.',
-          therapistContext: q.professionalUtility || 'Established developmental asset.',
+            'Celebrate this everyday strength and build playful moments around it.',
+          therapistContext: q.professionalUtility || 'Steady everyday developmental skill.',
           courseCode: q.courseMappings?.[0],
         });
         if (q.courseMappings?.[0]) activeCourseSet.add(q.courseMappings[0]);
-      } else if (isDiscussionOption) {
-        const text = selectedOption?.label || optionVal;
-        domainDiscussions.push(text);
+      } else {
+        // Any lower-scored substantive answer (A=0, B=25, C=50) is surfaced gently as a skill that may benefit from support
+        domainDiscussions.push(cleanObservationText);
         discussionAreas.push({
           type: 'discussion',
           domainTitle: domain.title,
           domainId: domain.id,
           icon: 'lightbulb',
           title: q.categoryTag || q.title,
-          parentObservation: text,
+          parentObservation: cleanObservationText,
           practicalHomeTip:
-            'During play, pause and offer warm, slow cues. A pediatric specialist can review gentle home enrichment routines.',
-          therapistContext: q.professionalUtility || 'Topic for clinical review and proactive coaching.',
+            'Offer calm, unhurried practice during everyday routines and note what helps your child feel comfortable.',
+          therapistContext: q.professionalUtility || 'Skill that may benefit from everyday practice or professional guidance.',
           courseCode: q.courseMappings?.[0],
         });
         if (q.courseMappings?.[0]) activeCourseSet.add(q.courseMappings[0]);
@@ -303,6 +279,7 @@ export function generateParentOutcomeReport(state: ObservationState): ParentOutc
   const genderMap: Record<string, string> = {
     boy: 'Boy',
     girl: 'Girl',
+    other: 'Other',
     prefer_not_to_say: 'Not specified',
   };
 

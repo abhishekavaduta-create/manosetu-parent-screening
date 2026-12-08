@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { CdcPartnerInfo, CdcReferralSlip, DomainId } from '../types';
 import { DEMO_CDC_PARTNERS, searchCdcs } from '../data/demonstrationCDCs';
 import { ParentOutcomeReport } from '../utils/observationInterpreter';
+import { AssessmentBookingContext } from '../services/assessmentBookingIntegration';
 
 interface CdcReferralModalProps {
   isOpen: boolean;
   onClose: () => void;
   report: ParentOutcomeReport;
-  parentName?: string;
-  parentPhone?: string;
+  bookingContext?: AssessmentBookingContext;
+  phoneMasked?: string;
   onConfirmBooking?: (referralSlip: CdcReferralSlip) => void;
 }
 
@@ -16,14 +17,12 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
   isOpen,
   onClose,
   report,
-  parentName: initialParentName = '',
-  parentPhone: initialParentPhone = '',
+  bookingContext,
+  phoneMasked,
   onConfirmBooking,
 }) => {
   const [step, setStep] = useState<'consent' | 'select_cdc' | 'slip_preview' | 'completed'>('consent');
   const [hasParentConsent, setHasParentConsent] = useState<boolean>(false);
-  const [parentName, setParentName] = useState<string>(initialParentName);
-  const [parentPhone, setParentPhone] = useState<string>(initialParentPhone);
   const [selectedCity, setSelectedCity] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCdc, setSelectedCdc] = useState<CdcPartnerInfo>(DEMO_CDC_PARTNERS[0]);
@@ -39,7 +38,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
     .map((d) => ({
       domainId: d.id,
       domainTitle: d.title,
-      reason: `${d.discussionTopics.length} discussion observation(s) noted during parent screening`,
+      reason: `${d.discussionTopics.length} observation(s) noted for gentle support or discussion`,
     }));
 
   const handleGrantConsent = () => {
@@ -64,8 +63,8 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
       targetCdc: selectedCdc,
       parentConsentGranted: true,
       consentTimestamp: new Date().toISOString(),
-      parentName: parentName || 'Caregiver (Protected)',
-      parentPhone: parentPhone || undefined,
+      parentName: 'Caregiver (Protected)',
+      parentPhone: phoneMasked || undefined,
       flaggedDomains,
       hasSafetySkillLoss: report.hasSafetySkillLoss,
       safetyAlertDetails: report.safetyAlertDetails,
@@ -86,7 +85,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
         {/* Modal Header */}
         <div className="bg-[#fff1e5] px-6 py-4 border-b border-[#f9dec0] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#20a7c1] text-white flex items-center justify-center shrink-0 shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-[#1DB2C7] text-white flex items-center justify-center shrink-0 shadow-sm">
               <span className="material-symbols-outlined text-xl">local_hospital</span>
             </div>
             <div>
@@ -96,7 +95,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
               <p className="text-xs text-[#783d01]">
                 {step === 'consent' && 'Step 1 of 4: Confidential Parent Consent'}
                 {step === 'select_cdc' && 'Step 2 of 4: Select Sample Centre'}
-                {step === 'slip_preview' && 'Step 3 of 4: Review Clinical Referral Slip'}
+                {step === 'slip_preview' && 'Step 3 of 4: Review Referral Summary'}
                 {step === 'completed' && 'Demo Referral Slip Generated — No Booking Made'}
               </p>
             </div>
@@ -104,7 +103,8 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
           <button
             onClick={onClose}
             type="button"
-            className="w-8 h-8 rounded-full hover:bg-black/5 flex items-center justify-center text-[#3d494c] transition-colors"
+            aria-label="Close modal"
+            className="ms-btn-icon w-8 h-8 rounded-full hover:bg-black/5 flex items-center justify-center text-[#3d494c] cursor-pointer"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>
@@ -112,17 +112,53 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
 
         {/* Modal Content Body */}
         <div className="p-6 overflow-y-auto flex-1 space-y-5">
-          {/* STEP 1: CONSENT */}
+          {/* STEP 1: CONSENT (Reuses Verified Onboarding Identity — No Duplicate Phone Input) */}
           {step === 'consent' && (
             <div className="space-y-4">
-              <div className="bg-[#abedff]/20 rounded-2xl p-4 border border-[#20a7c1]/30 flex items-start gap-3">
+              <div className="bg-[#abedff]/20 rounded-2xl p-4 border border-[#1DB2C7]/30 flex items-start gap-3">
                 <span className="material-symbols-outlined text-2xl text-[#006879] shrink-0 mt-0.5">verified_user</span>
                 <div className="text-xs sm:text-sm text-[#003741] leading-relaxed">
-                  <p className="font-bold text-[#006879] mb-1">Confidential & Consent-Driven Care</p>
+                  <p className="font-bold text-[#006879] mb-1">Confidential &amp; Consent-Driven Care</p>
                   <p>
-                    This prototype uses sample centre records for demonstration only. They are not verified partner listings. No information is shared without your explicit consent.
+                    This prototype uses sample centre records for demonstration only. Live CDC discovery is connected separately. No screening details are shared without your explicit consent.
                   </p>
                 </div>
+              </div>
+
+              {/* Reused Onboarding Identity & Screening Context Summary (Read-Only) */}
+              <div
+                data-testid="cdc-preserved-screening-context"
+                className="rounded-2xl bg-[#fffaf5] border border-[#f2dfd0] px-4 py-3 text-xs text-[#3d494c] space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[#6d797d]">Screening Reference ID: </span>
+                    <strong className="font-mono text-[#006879]">
+                      {bookingContext?.screeningId || report.profileId}
+                    </strong>
+                  </div>
+                  {phoneMasked && (
+                    <div className="flex items-center gap-1.5 text-[#003927] font-semibold">
+                      <span className="material-symbols-outlined text-sm text-[#2d6952]">verified</span>
+                      <span>Verified mobile on file ({phoneMasked})</span>
+                    </div>
+                  )}
+                </div>
+                {bookingContext && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 border-t border-[#f2dfd0] text-[11px] text-[#556063]">
+                    <span>
+                      <strong>Areas:</strong> {bookingContext.selectedDomainTitles.join(', ')}
+                    </span>
+                    <span>
+                      <strong>Age:</strong> {bookingContext.childAgeDisplay}
+                    </span>
+                    {bookingContext.summaryScore !== null && (
+                      <span>
+                        <strong>Summary Indicator:</strong> {bookingContext.summaryScore} / 100
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-3 bg-[#fff8f4] p-4 rounded-2xl border border-[#f9dec0]/80">
@@ -134,47 +170,20 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
                     className="mt-1 w-5 h-5 rounded border-[#bcc9cc] text-[#006879] focus:ring-[#006879]"
                   />
                   <span className="text-xs sm:text-sm text-[#1b1c1c] font-medium leading-relaxed">
-                    I authorize ManoSetu to prepare a confidential developmental referral slip containing my screening observations (Anonymous ID: <strong className="text-[#006879]">{report.profileId}</strong>) for my selected Child Development Centre.
+                    I consent to ManoSetu preparing a confidential screening summary under my Anonymous ID (<strong className="text-[#006879]">{report.profileId}</strong>) for the Child Development Centre I choose to explore.
                   </span>
                 </label>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <div>
-                  <label className="block text-xs font-bold text-[#3d494c] mb-1">
-                    Caregiver Name (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={parentName}
-                    onChange={(e) => setParentName(e.target.value)}
-                    placeholder="Enter parent or guardian name"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#bcc9cc] text-sm focus:outline-none focus:border-[#006879]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#3d494c] mb-1">
-                    Contact Phone for CDC Callback
-                  </label>
-                  <input
-                    type="tel"
-                    value={parentPhone}
-                    onChange={(e) => setParentPhone(e.target.value)}
-                    placeholder="e.g. +91 98765 43210"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#bcc9cc] text-sm focus:outline-none focus:border-[#006879]"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-4 flex justify-end">
+              <div className="pt-2 flex justify-end">
                 <button
                   type="button"
                   disabled={!hasParentConsent}
                   onClick={handleGrantConsent}
-                  className={`px-6 py-2.5 rounded-full text-sm font-bold flex items-center gap-2 transition-all ${
+                  className={`px-6 py-2.5 rounded-full text-sm font-bold flex items-center gap-2 ${
                     hasParentConsent
-                      ? 'bg-[#006879] text-white hover:bg-[#004e5c] shadow-md cursor-pointer'
-                      : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                      ? 'ms-btn-primary bg-[#006879] text-white hover:bg-[#004e5c] shadow-md cursor-pointer'
+                      : 'bg-gray-200 text-gray-400 cursor-not-allowed transition-colors'
                   }`}
                 >
                   <span>Continue to CDC Discovery</span>
@@ -272,7 +281,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
                     </h3>
                   </div>
                   <span className="text-xs font-mono font-bold text-[#003741] bg-[#abedff] px-2 py-1 rounded-md">
-                    ID: {report.profileId}
+                    ID: {bookingContext?.screeningId || report.profileId}
                   </span>
                 </div>
 
@@ -354,7 +363,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
                 <button
                   type="button"
                   onClick={handleGenerateAndConfirm}
-                  className="px-6 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full text-sm font-bold shadow-md cursor-pointer flex items-center gap-2"
+                  className="ms-btn-primary px-6 py-2.5 bg-[#006879] hover:bg-[#004e5c] text-white rounded-full text-sm font-bold shadow-md cursor-pointer flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-base">check_circle</span>
                   <span>Generate Sample Referral Slip</span>
@@ -393,7 +402,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 border border-[#006879] text-[#006879] hover:bg-[#abedff]/20 rounded-full text-xs font-bold flex items-center gap-1.5"
+                  className="ms-btn-secondary px-4 py-2 border border-[#006879] text-[#006879] hover:bg-[#abedff]/20 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base">print</span>
                   <span>Print Referral Slip</span>
@@ -401,7 +410,7 @@ export const CdcReferralModal: React.FC<CdcReferralModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-6 py-2 bg-[#006879] text-white hover:bg-[#004e5c] rounded-full text-xs font-bold"
+                  className="ms-btn-primary px-6 py-2 bg-[#006879] text-white hover:bg-[#004e5c] rounded-full text-xs font-bold cursor-pointer"
                 >
                   Done
                 </button>

@@ -26,8 +26,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav className="md:hidden fixed bottom-0 left-0 w-full z-40 bg-[#fff1e5]/95 backdrop-blur-md border-t border-[#bcc9cc]/40 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] px-3 flex justify-around items-center shadow-lg">
       <button
+        type="button"
         onClick={() => onNavigate('welcome')}
-        className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-all cursor-pointer ${
+        className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer ${
           currentScreen === 'welcome'
             ? 'bg-[#20a7c1] text-white font-semibold shadow-sm'
             : 'text-[#3d494c] hover:text-[#006879]'
@@ -38,8 +39,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       </button>
 
       <button
+        type="button"
         onClick={() => onNavigate('champion_details')}
-        className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-all cursor-pointer ${
+        className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer ${
           currentScreen === 'champion_details' ||
           currentScreen === 'domain_selection' ||
           currentScreen === 'important_question'
@@ -53,8 +55,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
       {hasObservations && (
         <button
+          type="button"
           onClick={() => onNavigate('review')}
-          className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-all cursor-pointer ${
+          className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer ${
             currentScreen === 'review' || currentScreen === 'champion_profile'
               ? 'bg-[#20a7c1] text-white font-semibold shadow-sm'
               : 'text-[#3d494c] hover:text-[#006879]'
@@ -66,8 +69,9 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       )}
 
       <button
+        type="button"
         onClick={() => onNavigate('previous_assessments')}
-        className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-all cursor-pointer ${
+        className={`flex flex-col items-center py-1 px-2.5 rounded-full transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer ${
           currentScreen === 'previous_assessments'
             ? 'bg-[#20a7c1] text-white font-semibold shadow-sm'
             : 'text-[#3d494c] hover:text-[#006879]'

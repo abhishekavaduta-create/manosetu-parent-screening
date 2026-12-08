@@ -6,11 +6,13 @@ import { useLanguage } from '../i18n/LanguageContext';
 import { getEffectiveQuestion } from '../i18n/questions/registry';
 
 interface DomainQuestionScreenProps {
-  selectedDomainId: DomainId;
+  selectedDomainIds: DomainId[];
+  /** Optional single domain ID when editing a specific area from the Review screen */
+  editDomainId?: DomainId | null;
   childAgeMonths: number;
   ageGroupId?: AgeGroupId;
   domainAnswers: Record<string, string | string[]>;
-  onAnswerQuestion: (questionId: string, answer: string) => void;
+  onAnswerQuestion: (questionId: string, answer: string, domainId?: DomainId) => void;
   onCompleteTenQuestions: () => void;
   onBackToSelection: () => void;
   editModeFromReview?: boolean;
@@ -18,8 +20,19 @@ interface DomainQuestionScreenProps {
   startAtLastQuestion?: boolean;
 }
 
+interface QuestionStepEntry {
+  domainId: DomainId;
+  domainInfo: DomainInfo;
+  question: QuestionDefinition;
+  domainIndex: number;
+  totalDomains: number;
+  questionIndexInDomain: number;
+  domainTotalQuestions: number;
+}
+
 export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
-  selectedDomainId,
+  selectedDomainIds,
+  editDomainId = null,
   childAgeMonths,
   ageGroupId,
   domainAnswers,
@@ -31,34 +44,58 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
   startAtLastQuestion = false,
 }) => {
   const { t, language } = useLanguage();
-  const domainInfo: DomainInfo | undefined = getDomainById(selectedDomainId);
 
-  // All 10 canonical questions for the selected developmental area and age group
-  const areaQuestions: QuestionDefinition[] = useMemo(
-    () =>
-      domainInfo
-        ? getEligibleQuestionsForDomain(selectedDomainId, childAgeMonths, ageGroupId)
-        : [],
-    [domainInfo, selectedDomainId, childAgeMonths, ageGroupId]
-  );
+  const activeDomainIds: DomainId[] = useMemo(() => {
+    if (editModeFromReview && editDomainId) {
+      return [editDomainId];
+    }
+    return selectedDomainIds;
+  }, [editModeFromReview, editDomainId, selectedDomainIds]);
 
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState<number>(() =>
-    startAtLastQuestion && areaQuestions.length > 0 ? areaQuestions.length - 1 : 0
+  // Flatten all canonical questions across all selected developmental areas in order
+  const questionQueue: QuestionStepEntry[] = useMemo(() => {
+    const queue: QuestionStepEntry[] = [];
+    const resolvedDomains = activeDomainIds
+      .map((id) => ({ id, info: getDomainById(id) }))
+      .filter((item): item is { id: DomainId; info: DomainInfo } => Boolean(item.info));
+
+    resolvedDomains.forEach((item, domainIdx) => {
+      const qs = getEligibleQuestionsForDomain(item.id, childAgeMonths, ageGroupId);
+      qs.forEach((q, qIdx) => {
+        queue.push({
+          domainId: item.id,
+          domainInfo: item.info,
+          question: q,
+          domainIndex: domainIdx,
+          totalDomains: resolvedDomains.length,
+          questionIndexInDomain: qIdx,
+          domainTotalQuestions: qs.length,
+        });
+      });
+    });
+
+    return queue;
+  }, [activeDomainIds, childAgeMonths, ageGroupId]);
+
+  const queueKey = activeDomainIds.join(',');
+
+  const [currentStepIndex, setCurrentStepIndex] = useState<number>(() =>
+    startAtLastQuestion && questionQueue.length > 0 ? questionQueue.length - 1 : 0
   );
   const [validationError, setValidationError] = useState<boolean>(false);
 
-  // Reset to first (or last if returning from Q11) question when entering a different domain
+  // Reset to first (or last if returning from Q11) question when entering a new selection
   useEffect(() => {
     setValidationError(false);
-    if (startAtLastQuestion && areaQuestions.length > 0) {
-      setCurrentQuestionIndex(areaQuestions.length - 1);
+    if (startAtLastQuestion && questionQueue.length > 0) {
+      setCurrentStepIndex(questionQueue.length - 1);
     } else {
-      setCurrentQuestionIndex(0);
+      setCurrentStepIndex(0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDomainId, startAtLastQuestion]);
+  }, [queueKey, startAtLastQuestion]);
 
-  if (!domainInfo || areaQuestions.length === 0) {
+  if (questionQueue.length === 0) {
     return (
       <main className="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-28 animate-fadeIn">
         <div className="bg-white rounded-2xl p-6 border border-[#FCCD9C] text-center space-y-4 shadow-sm">
@@ -75,9 +112,10 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
     );
   }
 
-  const totalQuestions = areaQuestions.length;
-  const safeQuestionIndex = Math.min(currentQuestionIndex, totalQuestions - 1);
-  const currentQuestion = areaQuestions[safeQuestionIndex];
+  const totalSteps = questionQueue.length;
+  const safeIndex = Math.min(currentStepIndex, totalSteps - 1);
+  const currentEntry = questionQueue[safeIndex];
+  const { domainId, domainInfo, question: currentQuestion } = currentEntry;
   const localizedQuestion = getEffectiveQuestion(currentQuestion, language, childAgeMonths);
 
   // Strictly single-answer normalized state
@@ -89,17 +127,18 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
       : '';
   const hasAnsweredCurrent = selectedAnswerValue.trim().length > 0;
 
-  const isLastQuestion = safeQuestionIndex === totalQuestions - 1;
-  const progressPercent = Math.round(((safeQuestionIndex + 1) / totalQuestions) * 100);
+  const isLastStep = safeIndex === totalSteps - 1;
+  const isLastQuestionOfDomain =
+    currentEntry.questionIndexInDomain === currentEntry.domainTotalQuestions - 1;
+  const isMultiDomain = currentEntry.totalDomains > 1;
+  const progressPercent = Math.round(((safeIndex + 1) / totalSteps) * 100);
 
   const localizedDomainTitle =
-    t(`domain.${selectedDomainId}`) !== `domain.${selectedDomainId}`
-      ? t(`domain.${selectedDomainId}`)
-      : domainInfo.title;
+    t(`domain.${domainId}`) !== `domain.${domainId}` ? t(`domain.${domainId}`) : domainInfo.title;
 
   const handleSelectOption = (value: string) => {
     setValidationError(false);
-    onAnswerQuestion(currentQuestion.id, value);
+    onAnswerQuestion(currentQuestion.id, value, domainId);
   };
 
   const handleNext = () => {
@@ -109,8 +148,8 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
     }
     setValidationError(false);
 
-    if (!isLastQuestion) {
-      setCurrentQuestionIndex((prev) => prev + 1);
+    if (!isLastStep) {
+      setCurrentStepIndex((prev) => prev + 1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (editModeFromReview && onReturnToReview) {
       onReturnToReview();
@@ -121,8 +160,8 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
 
   const handlePrevious = () => {
     setValidationError(false);
-    if (safeQuestionIndex > 0) {
-      setCurrentQuestionIndex((prev) => Math.max(0, prev - 1));
+    if (safeIndex > 0) {
+      setCurrentStepIndex((prev) => Math.max(0, prev - 1));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (editModeFromReview && onReturnToReview) {
       onReturnToReview();
@@ -146,10 +185,17 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
           </div>
 
           <span className="text-xs sm:text-sm font-extrabold text-[#006879] shrink-0">
-            {t('question.progress_x_of_10', {
-              current: safeQuestionIndex + 1,
-              total: totalQuestions,
-            })}
+            {isMultiDomain
+              ? t('question.multi_area_header', {
+                  areaCurrent: currentEntry.domainIndex + 1,
+                  areaTotal: currentEntry.totalDomains,
+                  itemCurrent: currentEntry.questionIndexInDomain + 1,
+                  itemTotal: currentEntry.domainTotalQuestions,
+                })
+              : t('question.progress_x_of_10', {
+                  current: currentEntry.questionIndexInDomain + 1,
+                  total: currentEntry.domainTotalQuestions,
+                })}
           </span>
         </div>
 
@@ -178,7 +224,7 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
         </div>
       )}
 
-      {/* Compact Single-Question Card (Fits Cleanly on Mobile Screens) */}
+      {/* Compact Single-Question Card (Preserves exact question wording & options) */}
       <article
         key={currentQuestion.id}
         className="bg-white rounded-2xl p-4 sm:p-6 shadow-[0_4px_24px_rgba(29,178,199,0.08)] border border-[#FCCD9C]/80 animate-question-in"
@@ -193,55 +239,73 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
           aria-label={localizedQuestion.title}
           className="space-y-2"
         >
-          {localizedQuestion.options.map((option) => {
+          {localizedQuestion.options.map((option, idx) => {
             const isSelected = selectedAnswerValue === option.value;
+            const isUnobservedOpt =
+              option.choiceLetter === 'E' || option.interpretation === 'unobserved';
+            const prevOption = idx > 0 ? localizedQuestion.options[idx - 1] : undefined;
+            const prevWasUnobserved =
+              prevOption?.choiceLetter === 'E' || prevOption?.interpretation === 'unobserved';
+            const showDividerBefore = isUnobservedOpt && idx > 0 && !prevWasUnobserved;
 
             return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onClick={() => handleSelectOption(option.value)}
-                className={`w-full min-h-[48px] text-left px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl border-2 transition-all flex items-center justify-between gap-3 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1DB2C7] ${
-                  isSelected
-                    ? 'border-[#1DB2C7] bg-[#1DB2C7]/10 shadow-[0_2px_10px_rgba(29,178,199,0.14)]'
-                    : 'border-[#DCE3E5] bg-white hover:border-[#1DB2C7]/70 hover:bg-[#fffaf5]'
-                }`}
-              >
-                <div className="flex items-start gap-2.5 min-w-0">
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border-2 transition-all ${
-                      isSelected
-                        ? 'border-[#006879] bg-[#006879]'
-                        : 'border-[#9fb1b5] bg-white group-hover:border-[#1DB2C7]'
-                    }`}
-                  >
-                    {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
-                  </span>
-
-                  <div className="min-w-0">
+              <React.Fragment key={option.value}>
+                {showDividerBefore && (
+                  <div className="pt-1.5 pb-0.5" aria-hidden="true">
+                    <div className="h-px bg-[#EFE7DE]" />
+                  </div>
+                )}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => handleSelectOption(option.value)}
+                  className={`w-full min-h-[48px] text-left px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl border-2 transition-[border-color,background-color,box-shadow,transform] duration-150 active:scale-[0.995] flex items-center justify-between gap-3 cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1DB2C7] ${
+                    isSelected
+                      ? 'border-[#1DB2C7] bg-[#1DB2C7]/10 shadow-[0_2px_10px_rgba(29,178,199,0.14)]'
+                      : isUnobservedOpt
+                        ? 'border-[#E6EBEB] bg-[#FAFBFB] hover:border-[#1DB2C7]/60 hover:bg-[#fffaf5]'
+                        : 'border-[#DCE3E5] bg-white hover:border-[#1DB2C7]/70 hover:bg-[#fffaf5]'
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
                     <span
-                      className={`font-display font-semibold text-sm sm:text-[15px] leading-snug block transition-colors ${
-                        isSelected ? 'text-[#004e5c]' : 'text-[#1b1c1c]'
+                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border-2 transition-all ${
+                        isSelected
+                          ? 'border-[#006879] bg-[#006879]'
+                          : 'border-[#9fb1b5] bg-white group-hover:border-[#1DB2C7]'
                       }`}
                     >
-                      {option.label}
+                      {isSelected && <span className="w-2 h-2 rounded-full bg-white" />}
                     </span>
-                    {option.subLabel && (
-                      <span className="text-xs text-[#4e5b5e] leading-snug block mt-0.5">
-                        {option.subLabel}
-                      </span>
-                    )}
-                  </div>
-                </div>
 
-                {isSelected && (
-                  <span className="material-symbols-outlined text-lg text-[#006879] shrink-0">
-                    check_circle
-                  </span>
-                )}
-              </button>
+                    <div className="min-w-0">
+                      <span
+                        className={`font-display font-semibold text-sm sm:text-[15px] leading-snug block transition-colors ${
+                          isSelected
+                            ? 'text-[#004e5c]'
+                            : isUnobservedOpt
+                              ? 'text-[#4e5b5e]'
+                              : 'text-[#1b1c1c]'
+                        }`}
+                      >
+                        {option.label}
+                      </span>
+                      {option.subLabel && (
+                        <span className="text-xs text-[#4e5b5e] leading-snug block mt-0.5">
+                          {option.subLabel}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {isSelected && (
+                    <span className="material-symbols-outlined text-lg text-[#006879] shrink-0">
+                      check_circle
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
             );
           })}
         </div>
@@ -258,13 +322,13 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
         )}
       </article>
 
-      {/* Fixed Safe-Area Bottom Navigation Controls (Always Reachable on Mobile & Desktop) */}
+      {/* Fixed Safe-Area Bottom Navigation Controls */}
       <div className="fixed bottom-0 left-0 right-0 bg-[#fff8f4]/95 backdrop-blur-md border-t border-[#f9dec0] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex justify-center shadow-[0_-4px_16px_rgba(38,25,7,0.06)]">
         <div className="w-full max-w-2xl flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handlePrevious}
-            className="min-h-[46px] px-4 py-2.5 rounded-full text-[#006879] bg-white font-display font-semibold text-sm hover:bg-[#fff1e5] active:scale-95 transition-all flex items-center gap-1 cursor-pointer border border-[#bcc9cc] whitespace-nowrap"
+            className="ms-btn-secondary min-h-[46px] px-4 py-2.5 rounded-full text-[#006879] bg-white font-display font-semibold text-sm hover:bg-[#fff1e5] flex items-center gap-1 cursor-pointer border border-[#bcc9cc] whitespace-nowrap"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
             <span>{t('btn.previous')}</span>
@@ -275,7 +339,7 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
               <button
                 type="button"
                 onClick={onReturnToReview}
-                className="min-h-[46px] px-3.5 py-2.5 rounded-full bg-[#FCCD9C]/50 text-[#783d01] font-display font-semibold text-xs sm:text-sm hover:bg-[#FCCD9C]/80 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                className="ms-btn-secondary min-h-[46px] px-3.5 py-2.5 rounded-full bg-[#FCCD9C]/50 text-[#783d01] font-display font-semibold text-xs sm:text-sm hover:bg-[#FCCD9C]/80 cursor-pointer whitespace-nowrap"
               >
                 {t('btn.save_return_review')}
               </button>
@@ -285,14 +349,18 @@ export const DomainQuestionScreen: React.FC<DomainQuestionScreenProps> = ({
               type="button"
               onClick={handleNext}
               aria-disabled={!hasAnsweredCurrent}
-              className={`min-h-[46px] px-6 py-2.5 rounded-full font-display font-semibold text-sm transition-all flex items-center gap-1.5 shadow-sm whitespace-nowrap ${
+              className={`min-h-[46px] px-6 py-2.5 rounded-full font-display font-semibold text-sm flex items-center gap-1.5 shadow-sm whitespace-nowrap ${
                 hasAnsweredCurrent
-                  ? 'bg-[#006879] text-white hover:bg-[#004e5c] active:scale-95 cursor-pointer shadow-[#006879]/20'
-                  : 'bg-[#e4e2e2] text-[#6d797d] cursor-not-allowed'
+                  ? 'ms-btn-primary bg-[#006879] text-white hover:bg-[#004e5c] cursor-pointer shadow-[#006879]/20'
+                  : 'bg-[#e4e2e2] text-[#6d797d] cursor-not-allowed transition-colors'
               }`}
             >
               <span>
-                {isLastQuestion ? t('btn.continue_to_q11') : t('btn.next_question')}
+                {isLastStep
+                  ? t('btn.continue_to_q11')
+                  : isMultiDomain && isLastQuestionOfDomain
+                    ? t('question.next_area_btn')
+                    : t('btn.next_question')}
               </span>
               <span className="material-symbols-outlined text-base">arrow_forward</span>
             </button>

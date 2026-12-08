@@ -40,6 +40,8 @@ export interface LocalizedOptionView {
   subLabel?: string;
   icon?: string;
   interpretation?: QuestionOption['interpretation'];
+  choiceLetter?: QuestionOption['choiceLetter'];
+  scoreValue?: number;
 }
 
 export interface LocalizedQuestionView {

@@ -7,9 +7,12 @@
 
 import { MANOSETU_LOGO_DATA_URI } from '../assets/manosetuLogo';
 
-// Production Google Play Store App URL for ManoSetu Parent App
+// Official verified Google Play Store (Android) & Apple App Store (iOS) URLs for ManoSetu
 export const MANOSETU_PLAY_STORE_URL =
   'https://play.google.com/store/apps/details?id=org.manosetu.parent';
+
+export const MANOSETU_APP_STORE_URL =
+  'https://apps.apple.com/in/app/manosetu/id6819169751';
 
 // Brand Identity Constants
 export const APP_CONFIG = {

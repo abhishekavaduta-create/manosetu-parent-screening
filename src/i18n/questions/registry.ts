@@ -14,6 +14,7 @@ import { TELUGU_4_5_TRANSLATIONS } from './data/batch_telugu_4_5';
 import { TELUGU_6_8_TRANSLATIONS } from './data/batch_telugu_6_8';
 import { TELUGU_9_12_TRANSLATIONS } from './data/batch_telugu_9_12';
 import { getEffectiveQuestionTitle } from '../../utils/formatters';
+import { formatStandardizedOptionLabel } from '../../utils/answerOrdering';
 
 // Assemble all registered question translation batches
 const ALL_TRANSLATIONS: TranslatedQuestion[] = [
@@ -76,15 +77,23 @@ export function getRegisteredQuestionsCountForLanguage(language: LanguageCode): 
   return count;
 }
 
+function normalizeTranslatedLabel(origOpt: QuestionOption, rawTranslatedLabel?: string): string {
+  const baseLabel = rawTranslatedLabel || origOpt.label;
+  if (origOpt.choiceLetter) {
+    return formatStandardizedOptionLabel(origOpt.choiceLetter, baseLabel);
+  }
+  return baseLabel;
+}
+
 /**
  * Resolves a question for UI presentation in the requested language.
  *
  * Rules:
- * - English ('en') is the canonical baseline: returns the original text immediately.
- * - For non-English languages: returns the translated question and translated options if available.
- * - If translation is not yet in the active batch, gracefully falls back to canonical English and sets
- *   isTranslationFallback: true so the UI displays the appropriate bilingual reassurance notice.
- * - All option IDs (option.value), ordering, and scoring interpretations are strictly preserved.
+ * - English ('en') is the canonical baseline: returns the standardized ascending text immediately.
+ * - For non-English languages: returns the translated question and translated options if available,
+ *   paired strictly by canonical option.value in the exact standardized ascending order.
+ * - Leading A–E prefixes are normalized to match the standardized ascending choiceLetter so English
+ *   and Telugu always agree on A (0), B (25), C (50), D (100), E (Not observed = 0).
  */
 export function getEffectiveQuestion(
   question: QuestionDefinition,
@@ -111,6 +120,8 @@ export function getEffectiveQuestion(
         subLabel: opt.subLabel,
         icon: opt.icon,
         interpretation: opt.interpretation,
+        choiceLetter: opt.choiceLetter,
+        scoreValue: opt.scoreValue,
       })),
       conditionalFollowUp: question.conditionalFollowUp,
       isTranslationFallback: false,
@@ -125,15 +136,17 @@ export function getEffectiveQuestion(
   const translation = getQuestionTranslation(question.id, language);
 
   if (translation && translation.title && translation.options.length > 0) {
-    // Map translated options preserving original option values and ordering
+    // Map translated options preserving canonical option values and standardized ascending order
     const localizedOptions: LocalizedOptionView[] = question.options.map((origOpt) => {
       const match = translation.options.find((tOpt) => tOpt.value === origOpt.value);
       return {
         value: origOpt.value,
-        label: match?.label || origOpt.label,
+        label: normalizeTranslatedLabel(origOpt, match?.label),
         subLabel: match?.subLabel || origOpt.subLabel,
         icon: origOpt.icon,
         interpretation: origOpt.interpretation,
+        choiceLetter: origOpt.choiceLetter,
+        scoreValue: origOpt.scoreValue,
       };
     });
 
@@ -189,6 +202,8 @@ export function getEffectiveQuestion(
       subLabel: opt.subLabel,
       icon: opt.icon,
       interpretation: opt.interpretation,
+      choiceLetter: opt.choiceLetter,
+      scoreValue: opt.scoreValue,
     })),
     conditionalFollowUp: question.conditionalFollowUp,
     isTranslationFallback: true,
@@ -208,18 +223,19 @@ export function getLocalizedOptionLabel(
   optionValue: string,
   language: LanguageCode
 ): string {
+  const canonicalOpt = question.options?.find((o) => o.value === optionValue);
   if (language === 'en') {
-    const opt = question.options?.find((o) => o.value === optionValue);
-    return opt ? opt.label : optionValue;
+    return canonicalOpt ? canonicalOpt.label : optionValue;
   }
 
   const translation = getQuestionTranslation(question.id, language);
   if (translation) {
     const match = translation.options.find((o) => o.value === optionValue);
-    if (match) return match.label;
+    if (match) {
+      return canonicalOpt ? normalizeTranslatedLabel(canonicalOpt, match.label) : match.label;
+    }
   }
 
   // Fallback to English option label
-  const fallback = question.options?.find((o) => o.value === optionValue);
-  return fallback ? fallback.label : optionValue;
+  return canonicalOpt ? canonicalOpt.label : optionValue;
 }

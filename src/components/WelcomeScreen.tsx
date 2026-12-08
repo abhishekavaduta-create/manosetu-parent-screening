@@ -30,7 +30,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           </div>
 
           {/* Concise Parent-Friendly Headline */}
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl md:text-[42px] text-[#1b1c1c] tracking-tight leading-[1.2] mb-5 max-w-2xl mx-auto">
+          <h1 className="font-display font-extrabold uppercase text-2xl sm:text-3xl md:text-[38px] text-[#1b1c1c] tracking-[0.02em] leading-[1.24] mb-5 max-w-2xl mx-auto text-balance">
             {t('welcome.clean_headline')}
           </h1>
 
@@ -44,17 +44,17 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             <button
               type="button"
               onClick={onStart}
-              className="w-full sm:w-auto min-h-[54px] bg-[#006879] hover:bg-[#004e5c] text-white font-display font-bold text-base sm:text-lg px-10 py-3.5 rounded-full shadow-md shadow-[#006879]/25 hover:shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+              className="group ms-btn-primary w-full sm:w-auto min-h-[54px] bg-[#006879] hover:bg-[#004e5c] text-white font-display font-bold text-base sm:text-lg px-10 py-3.5 rounded-full shadow-md shadow-[#006879]/25 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <span>{t('welcome.clean_cta')}</span>
-              <span className="material-symbols-outlined text-xl">arrow_forward</span>
+              <span className="material-symbols-outlined text-xl transition-transform duration-150 group-hover:translate-x-0.5">arrow_forward</span>
             </button>
 
             {onViewPreviousAssessments && (
               <button
                 type="button"
                 onClick={onViewPreviousAssessments}
-                className="w-full sm:w-auto min-h-[54px] bg-[#fffaf5] hover:bg-[#fff1e5] text-[#006879] font-display font-semibold text-sm sm:text-base px-6 py-3.5 rounded-full border border-[#FCCD9C] transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                className="ms-btn-secondary w-full sm:w-auto min-h-[54px] bg-[#fffaf5] hover:bg-[#fff1e5] text-[#006879] font-display font-semibold text-sm sm:text-base px-6 py-3.5 rounded-full border border-[#FCCD9C] flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
               >
                 <span className="material-symbols-outlined text-lg">history_edu</span>
                 <span>{t('nav.previous_assessments')}</span>

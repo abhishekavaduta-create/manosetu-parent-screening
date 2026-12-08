@@ -13,6 +13,10 @@ export type DomainId =
   | 'routines';
 
 export interface ChampionDetails {
+  /** Optional child's name; blank when parent prefers anonymous mode */
+  childName?: string;
+  /** True when parent leaves child's name blank or selects anonymous identification */
+  isAnonymousChild?: boolean;
   dob: string;
   calculatedAgeMonths: number;
   correctedAgeMonths?: number;
@@ -22,7 +26,7 @@ export interface ChampionDetails {
   isPrematurityAdjusted?: boolean;
   prematurity: 'yes' | 'no' | 'notsure';
   weeksEarly?: number;
-  gender?: 'boy' | 'girl' | 'prefer_not_to_say';
+  gender?: 'boy' | 'girl' | 'other' | 'prefer_not_to_say';
   screeningDate?: string;
   screeningTimestamp?: string;
   languages: string[];
@@ -31,16 +35,38 @@ export interface ChampionDetails {
   anonymousId: string;
   parentMode?: 'anonymous' | 'verified';
   parentName?: string;
+  parentEmail?: string;
   parentPhone?: string;
+  phoneCountryCode?: string;
   phoneVerified?: boolean;
   phoneMasked?: string;
   phoneHash?: string;
   phoneConsentGranted?: boolean;
   phoneConsentTimestamp?: string;
   phoneVerificationMode?: 'live_sms' | 'preview_not_configured';
+  parentAccountStatus?: 'existing' | 'created';
+  otpVerifiedAt?: string;
+  serverVerifiedSessionId?: string;
   whatsAppNumber?: string;
   whatsAppVerified?: boolean;
 }
+
+export interface VerifiedParentPayload {
+  parentName: string;
+  parentEmail?: string;
+  phoneCountryCode: string;
+  phoneMasked: string;
+  phoneHash: string;
+  parentId: string;
+  anonymousId: string;
+  isExistingAccount: boolean;
+  accountStatus: 'existing' | 'created';
+  verificationMode: 'live_sms' | 'preview_not_configured';
+  verifiedAt: string;
+  serverVerified: boolean;
+}
+
+export type AnswerChoiceLetter = 'A' | 'B' | 'C' | 'D' | 'E';
 
 export interface QuestionOption {
   value: string;
@@ -48,6 +74,10 @@ export interface QuestionOption {
   subLabel?: string;
   icon?: string;
   interpretation?: 'strength' | 'emerging' | 'needs_discussion' | 'unobserved' | 'neutral';
+  /** Standardized parent-facing choice letter: A (0), B (25), C (50), D (100), E (Not observed = 0) */
+  choiceLetter?: AnswerChoiceLetter;
+  /** Explicit numeric score (0, 25, 50, or 100) assigned to this option */
+  scoreValue?: number;
 }
 
 export interface ConditionalFollowUp {
@@ -164,6 +194,8 @@ export interface CdcReferralSlip {
 export interface OptionScoreDefinition {
   optionValue: string;
   optionIndex: number;
+  choiceLetter?: AnswerChoiceLetter;
+  isUnobserved?: boolean;
   score: number;
   maxScore: number;
   ascendingRank: number;
@@ -176,6 +208,7 @@ export interface QuestionScoringConfig {
   optionCount: number;
   scale: number[];
   optionsByValue: Record<string, OptionScoreDefinition>;
+  optionsByLetter?: Partial<Record<AnswerChoiceLetter, OptionScoreDefinition>>;
   optionsOrderedAscending: OptionScoreDefinition[];
 }
 
@@ -183,6 +216,8 @@ export interface AnswerScoreRecord {
   questionId: string;
   domainId?: DomainId;
   selectedOptionValue: string;
+  choiceLetter?: AnswerChoiceLetter;
+  isUnobserved?: boolean;
   score: number;
   maxScore: number;
   optionCount: number;
@@ -193,6 +228,7 @@ export interface DomainScoreSummary {
   domainId: DomainId;
   domainTitle: string;
   answeredCount: number;
+  unobservedCount?: number;
   totalEligibleQuestions: number;
   totalScore: number;
   maxPossibleScore: number;
@@ -218,12 +254,53 @@ export interface ScreeningScoringResult {
   clinicalGovernanceNotices: string[];
 }
 
+export type ParentObservationStatus = 'skipped' | 'analyzed' | 'unclear_or_irrelevant';
+
+export type ParentObservationRelationship =
+  | 'none'
+  | 'supports'
+  | 'adds_context'
+  | 'contradicts'
+  | 'needs_clarification';
+
+export interface ParentObservationDomainMatch {
+  domainId: DomainId;
+  domainTitle: string;
+}
+
+export interface ParentObservationDiscrepancy {
+  domainId?: DomainId;
+  domainTitle?: string;
+  structuredSummary: string;
+  parentNoteSummary: string;
+  clarificationNote: string;
+}
+
+export interface ParentObservationAiAnalysis {
+  status: ParentObservationStatus;
+  originalResponse: string;
+  relationshipToStructured: ParentObservationRelationship;
+  relevantDomains: ParentObservationDomainMatch[];
+  identifiedConcerns: string[];
+  identifiedStrengths: string[];
+  directObservations: string[];
+  assumptionsOrGeneralConcerns: string[];
+  additionalUncapturedConcerns: string[];
+  discrepancies: ParentObservationDiscrepancy[];
+  interpretationSummary: string;
+  combinedInterpretationNote: string;
+  needsProfessionalClarification: boolean;
+  scoringImpactNote: string;
+  analysisSource: 'gemini_ai' | 'deterministic_clinical_rules';
+}
+
 export interface StoredGeneratedReport {
   summaryScore: number | null;
   summaryExplanation: string;
   generatedAt: string;
   language: string;
   isAiGenerated: boolean;
+  parentObservationAnalysis?: ParentObservationAiAnalysis;
 }
 
 export interface ObservationState {
@@ -258,8 +335,13 @@ export interface ObservationState {
   scoringResult?: ScreeningScoringResult;
   conditionalAnswers: Record<string, string | string[]>;
   oneImportantQuestion: string;
+  /** Optional parent-reviewed, AI-organised observation summary from Question 11 */
+  parentObservationSummary?: string;
   isSubmitted: boolean;
   submittedAt?: string;
+  /** Whether the backend verified the parent account and linked this screening session */
+  serverVerified?: boolean;
+  parentAccountStatus?: 'existing' | 'created';
   therapistNotes?: string;
   summaryFeedbackNotes?: string;
   cdcReferral?: CdcReferralSlip;
